@@ -1,0 +1,200 @@
+{
+  "at": "2026-12-06T01:35:31+00:00",
+  "embedder": "bge",
+  "conversations": 10,
+  "turns": 5882,
+  "overall": {
+    "vector": {
+      "n_questions": 1986,
+      "n_scored": 1982,
+      "hit_at_5": 49.34,
+      "full_evidence_recall_at_5": 44.22,
+      "mrr_at_5": 0.3471,
+      "adversarial_empty_rate": 2.24,
+      "median_latency_ms": 14.01,
+      "p95_latency_ms": 17.17
+    },
+    "graph": {
+      "n_questions": 1986,
+      "n_scored": 1982,
+      "hit_at_5": 57.77,
+      "full_evidence_recall_at_5": 52.23,
+      "mrr_at_5": 0.3979,
+      "adversarial_empty_rate": 0.22,
+      "median_latency_ms": 15.4,
+      "p95_latency_ms": 18.47
+    },
+    "graph_palace": {
+      "n_questions": 1986,
+      "n_scored": 1982,
+      "hit_at_5": 58.58,
+      "full_evidence_recall_at_5": 52.95,
+      "mrr_at_5": 0.4086,
+      "adversarial_empty_rate": 0.22,
+      "median_latency_ms": 15.37,
+      "p95_latency_ms": 18.37
+    }
+  },
+  "by_category": {
+    "Multi-hop": {
+      "vector": {
+        "n_questions": 282,
+        "n_scored": 282,
+        "hit_at_5": 50.71,
+        "full_evidence_recall_at_5": 25.78,
+        "mrr_at_5": 0.3154,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 13.58,
+        "p95_latency_ms": 16.91
+      },
+      "graph": {
+        "n_questions": 282,
+        "n_scored": 282,
+        "hit_at_5": 54.96,
+        "full_evidence_recall_at_5": 28.49,
+        "mrr_at_5": 0.3615,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 15.16,
+        "p95_latency_ms": 17.66
+      },
+      "graph_palace": {
+        "n_questions": 282,
+        "n_scored": 282,
+        "hit_at_5": 56.38,
+        "full_evidence_recall_at_5": 29.34,
+        "mrr_at_5": 0.3703,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 14.69,
+        "p95_latency_ms": 17.35
+      }
+    },
+    "Temporal": {
+      "vector": {
+        "n_questions": 321,
+        "n_scored": 321,
+        "hit_at_5": 61.99,
+        "full_evidence_recall_at_5": 59.37,
+        "mrr_at_5": 0.4853,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 13.86,
+        "p95_latency_ms": 16.95
+      },
+      "graph": {
+        "n_questions": 321,
+        "n_scored": 321,
+        "hit_at_5": 64.17,
+        "full_evidence_recall_at_5": 61.29,
+        "mrr_at_5": 0.4931,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 15.21,
+        "p95_latency_ms": 17.81
+      },
+      "graph_palace": {
+        "n_questions": 321,
+        "n_scored": 321,
+        "hit_at_5": 65.11,
+        "full_evidence_recall_at_5": 61.86,
+        "mrr_at_5": 0.5015,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 14.85,
+        "p95_latency_ms": 17.93
+      }
+    },
+    "Open-domain": {
+      "vector": {
+        "n_questions": 96,
+        "n_scored": 92,
+        "hit_at_5": 32.61,
+        "full_evidence_recall_at_5": 21.98,
+        "mrr_at_5": 0.2051,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 14.34,
+        "p95_latency_ms": 16.86
+      },
+      "graph": {
+        "n_questions": 96,
+        "n_scored": 92,
+        "hit_at_5": 36.96,
+        "full_evidence_recall_at_5": 28.08,
+        "mrr_at_5": 0.2447,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 15.31,
+        "p95_latency_ms": 18.51
+      },
+      "graph_palace": {
+        "n_questions": 96,
+        "n_scored": 92,
+        "hit_at_5": 36.96,
+        "full_evidence_recall_at_5": 28.08,
+        "mrr_at_5": 0.2484,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 15.27,
+        "p95_latency_ms": 18.4
+      }
+    },
+    "Single-hop": {
+      "vector": {
+        "n_questions": 841,
+        "n_scored": 841,
+        "hit_at_5": 54.7,
+        "full_evidence_recall_at_5": 53.31,
+        "mrr_at_5": 0.3946,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 14.14,
+        "p95_latency_ms": 17.42
+      },
+      "graph": {
+        "n_questions": 841,
+        "n_scored": 841,
+        "hit_at_5": 61.24,
+        "full_evidence_recall_at_5": 59.49,
+        "mrr_at_5": 0.4243,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 15.59,
+        "p95_latency_ms": 19.78
+      },
+      "graph_palace": {
+        "n_questions": 841,
+        "n_scored": 841,
+        "hit_at_5": 61.83,
+        "full_evidence_recall_at_5": 60.27,
+        "mrr_at_5": 0.4375,
+        "adversarial_empty_rate": null,
+        "median_latency_ms": 15.64,
+        "p95_latency_ms": 18.5
+      }
+    },
+    "Adversarial": {
+      "vector": {
+        "n_questions": 446,
+        "n_scored": 446,
+        "hit_at_5": 32.74,
+        "full_evidence_recall_at_5": 32.4,
+        "mrr_at_5": 0.2075,
+        "adversarial_empty_rate": 2.24,
+        "median_latency_ms": 14.01,
+        "p95_latency_ms": 16.98
+      },
+      "graph": {
+        "n_questions": 446,
+        "n_scored": 446,
+        "hit_at_5": 52.69,
+        "full_evidence_recall_at_5": 52.02,
+        "mrr_at_5": 0.3344,
+        "adversarial_empty_rate": 0.22,
+        "median_latency_ms": 15.45,
+        "p95_latency_ms": 18.03
+      },
+      "graph_palace": {
+        "n_questions": 446,
+        "n_scored": 446,
+        "hit_at_5": 53.59,
+        "full_evidence_recall_at_5": 52.8,
+        "mrr_at_5": 0.3447,
+        "adversarial_empty_rate": 0.22,
+        "median_latency_ms": 15.65,
+        "p95_latency_ms": 18.74
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+# runtime data written by NixMemory(root): databases, exports, logs
+memory/
+logs/
+*.db
+*.db-wal
+*.db-shm
+# downloaded model + benchmark data (LoCoMo is CC BY-NC 4.0, never redistributed here)
+models/
+benchmarks/locomo/data/
+benchmarks/locomo/results/

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://osimodev.github.io/nix-brain/sitemap.xml

@@ -17,6 +17,7 @@ test = ["pytest>=7"]
 
 [project.urls]
 Homepage = "https://github.com/osimodev/nix-brain"
+Website = "https://osimodev.github.io/nix-brain/"
 Hub = "https://osimodev.github.io/"
 
 [tool.setuptools]

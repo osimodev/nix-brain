@@ -1,7 +1,7 @@
 # nix-brain: graph memory for a local LLM persona (early preview)
 
 > **Early preview.** An independent open-source project, built with Grok. Not an official xAI or Grok product.
-> Hub: <https://osimodev.github.io/> · No PyPI package yet, so install from GitHub (below).
+> Website: <https://osimodev.github.io/nix-brain/> · Hub: <https://osimodev.github.io/> · No PyPI package yet, so install from GitHub (below).
 
 **N.I.X. = Neural Index eXperience.** nix-brain (package `nix_brain`, class `NixMemory`) is the memory system behind a private, local AI assistant.
 It stores what a person tells their assistant as small memories in SQLite, wires them into a graph, and recalls the few that matter for the next message.
@@ -23,6 +23,8 @@ Q: When should the budgeting app beta launch?
 ```
 
 (The demo data is entirely invented. The bracket shows *why* each memory fired: by meaning, by a topic neuron, by rare shared words.)
+
+A short recorded run of this example, plus the LoCoMo table, is on the [website](https://osimodev.github.io/nix-brain/#demo).
 
 ## How it works
 

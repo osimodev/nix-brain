@@ -14,3 +14,6 @@ logs/
 models/
 benchmarks/locomo/data/
 benchmarks/locomo/results/
+
+# local verification screenshots, not part of the site
+shots/

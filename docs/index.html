@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nix.brain: graph memory for a local LLM persona</title>
+<meta name="description" content="N.I.X. (Neural Index eXperience) is local graph memory for a private AI assistant. SQLite, a small embedding model, no cloud and no tokens. Early preview, MIT licensed.">
+<meta property="og:title" content="nix.brain: graph memory for a local LLM persona">
+<meta property="og:description" content="Give your local LLM a memory that lasts. N.I.X. stores memories in SQLite, wires them into a neuron graph and recalls the few that matter. Early preview. No cloud, no tokens.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nix.brain">
+<meta property="og:url" content="https://osimodev.github.io/nix-brain/">
+<meta property="og:image" content="https://osimodev.github.io/nix-brain/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="nix.brain: Give your local LLM a memory that lasts.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="nix.brain: graph memory for a local LLM persona">
+<meta name="twitter:description" content="Give your local LLM a memory that lasts. Local graph memory, no cloud, no tokens. Early preview.">
+<meta name="twitter:image" content="https://osimodev.github.io/nix-brain/og-image.png">
+<link rel="canonical" href="https://osimodev.github.io/nix-brain/">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script>
+(function(){try{var t=localStorage.getItem('bb-theme');if(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="nix.brain home"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="16" height="16"><g fill="none" stroke="#45e0a5" stroke-width="1.7" stroke-linecap="round"><path d="M10.5 12.5 L21 11"/><path d="M11 13.5 L16 20.5"/><path d="M21 12 L17 20.5"/></g><circle cx="10" cy="12" r="3.1" fill="#45e0a5"/><circle cx="22" cy="10.5" r="2.6" fill="#6aa8ff"/><circle cx="16" cy="22" r="3.1" fill="#45e0a5"/></svg></span>nix.brain</a>
+    <nav class="links" id="nav-links" aria-label="Sections">
+      <a href="#demo">Demo</a><a href="#how">How</a><a href="#quickstart">Start</a><a href="#benchmark">Benchmark</a><a href="#roadmap">Roadmap</a><a href="#faq">FAQ</a><a class="yt" href="https://www.youtube.com/@jnjaistudio" target="_blank" rel="noopener">YouTube</a><a class="hub-m" href="https://osimodev.github.io/">All projects (osimodev)</a>
+    </nav>
+    <div class="nav-right">
+      <a class="hub-link" href="https://osimodev.github.io/" title="All projects by osimodev"><img src="assets/osimodev.webp" width="22" height="22" alt=""><span>All projects</span></a>
+      <button class="icon-btn menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><span aria-hidden="true">☰</span></button>
+      <button class="icon-btn" id="theme" type="button" aria-label="Toggle dark and light theme" title="Toggle theme"><span aria-hidden="true">◐</span></button>
+      <a class="btn small" data-github href="https://github.com/osimodev/nix-brain">GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Early preview · Free and open source · MIT</p>
+      <h1>Give your local LLM a memory <span class="grad">that lasts.</span></h1>
+      <p class="lead"><b>N.I.X.</b> (Neural Index eXperience) stores what someone tells their assistant as small memories in SQLite, wires them into a graph, and recalls the few that matter for the next message. No cloud, no tokens, no services.</p>
+      <div class="cta">
+        <a class="btn primary" href="#quickstart">Install the preview</a>
+        <a class="btn" href="#demo">Watch the demo</a>
+        <a class="btn" href="#benchmark">See the benchmark</a>
+      </div>
+      <div class="install-line" data-copy="git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain&#10;pip install -e &quot;.[bge]&quot;&#10;python scripts/download_model.py">
+        <span class="prompt">$</span><code>git clone https://github.com/osimodev/nix-brain</code><button type="button" class="copy" aria-label="Copy install command">Copy</button>
+      </div>
+      <p class="fine">Then <code>pip install -e ".[bge]"</code> and <code>python scripts/download_model.py</code> once for the MIT-licensed bge-small model (~130 MB). Python 3.10+. An independent project built with Grok. Not an official xAI or Grok product.</p>
+    </div>
+    <div class="term" id="term" aria-label="Animated terminal demo of nix.brain recalling synthetic memories">
+      <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <div class="tabs" role="tablist" aria-label="Demo">
+          <button role="tab" aria-selected="true" data-demo="0">pets</button>
+          <button role="tab" aria-selected="false" data-demo="1">plans</button>
+          <button role="tab" aria-selected="false" data-demo="2">people</button>
+        </div>
+      </div>
+      <pre class="term-body" id="term-body" aria-live="off"></pre>
+    </div>
+  </div>
+</section>
+
+<section class="demo-sec" id="demo">
+  <div class="wrap">
+    <p class="eyebrow">Short demo</p>
+    <h2>A real run on invented memories.</h2>
+    <p class="sub">The bundled synthetic example: 39 made-up memories about a fictional person, then a handful of questions. No logins and no personal data. The engine stores them, builds the graph and recalls the memories that answer each question.</p>
+    <div class="term demo-frame">
+      <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="demo-caption">nix.brain · examples/quickstart.py</span>
+        <a class="demo-mp4" href="assets/demo.mp4">Open the MP4</a>
+      </div>
+      <img class="demo-gif motion" src="assets/demo.gif" width="1280" height="720" alt="Terminal recording: nix.brain loads 39 synthetic memories and answers questions about a grey cat called Miso, a half marathon, a sister in Lisbon, and a budgeting app.">
+      <img class="demo-gif still" src="assets/demo-poster.png" width="1280" height="720" alt="Title card: nix.brain, graph memory for a local LLM persona.">
+    </div>
+    <p class="fine">Prefer the sharper copy? <a href="assets/demo.mp4">Download or play the MP4</a>. The same example is in <code>examples/quickstart.py</code>.</p>
+  </div>
+</section>
+
+<section class="strip" aria-label="Key numbers">
+  <div class="wrap strip-in">
+    <div><b>+8.4 pp</b><span>Hit@5, graph vs vector</span></div>
+    <div><b>~15 ms</b><span>per recall on CPU</span></div>
+    <div><b>5,882</b><span>LoCoMo turns benchmarked</span></div>
+    <div><b>0</b><span>telemetry</span></div>
+    <div><b>v0.1.0</b><span>early preview</span></div>
+  </div>
+</section>
+
+<section id="what" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">What is nix.brain?</p>
+    <h2>A memory engine your bot can keep on disk.</h2>
+    <p class="sub">Most chat models forget everything the moment the window ends. nix.brain is the memory system behind a private, local assistant: it writes lasting facts to SQLite, links them, and pastes only the useful few into the next prompt. Recall never calls an LLM.</p>
+    <ol class="steps">
+      <li><span>01</span><h3>Store</h3><p><code>add</code> a chat memory or <code>teach</code> a fact. Each one keeps text, topics, an emotion, a “why it matters”, a strength and an embedding.</p></li>
+      <li><span>02</span><h3>Connect</h3><p>Related memories, topic tags and facts taught in a row become synapses. Memories that fire together get a Hebbian link.</p></li>
+      <li><span>03</span><h3>Recall</h3><p>A message seeds the graph by meaning, rare words and topic names. Activation spreads two hops, then the top few fit a character budget.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="how" class="sec alt">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>Memories are neurons. Recall is a thought.</h2>
+    <p class="sub">The default path is the neuron graph in <code>nix_brain/brain.py</code>. A simpler vector mode (tiered cosine similarity) is still there for comparison. Both share one SQLite database.</p>
+
+    <div class="brain-diagram">
+      <svg viewBox="0 0 1060 280" role="img" aria-label="A query seeds two memories in a graph, activation spreads along links, and three memories are recalled. A palace code and a sleep step sit to the side.">
+        <style>
+          .d-lbl{font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;fill:var(--mute)}
+          .d-t{font:700 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;fill:var(--text)}
+          .d-s{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:var(--mute)}
+        </style>
+        <!-- query -->
+        <rect x="16" y="110" width="120" height="52" rx="12" fill="var(--bg2)" stroke="var(--line)"/>
+        <text x="76" y="132" text-anchor="middle" class="d-t">query</text>
+        <text x="76" y="150" text-anchor="middle" class="d-s">“my grey cat?”</text>
+        <path d="M136 136 H186" stroke="var(--acc)" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- graph cluster -->
+        <rect x="186" y="28" width="430" height="224" rx="18" fill="var(--bg)" stroke="var(--line)"/>
+        <text x="206" y="52" class="d-lbl">neuron graph</text>
+        <!-- edges -->
+        <g fill="none" stroke="var(--line)" stroke-width="1.6">
+          <path d="M280 90 L360 80 L450 100 L520 70"/>
+          <path d="M280 90 L310 150 L400 170 L520 150"/>
+          <path d="M360 80 L310 150 L360 210"/>
+          <path d="M450 100 L400 170 L500 210"/>
+          <path d="M450 100 L520 150"/>
+          <path d="M520 70 L520 150 L500 210"/>
+        </g>
+        <!-- spread edges highlighted -->
+        <g fill="none" stroke="var(--acc)" stroke-width="2" stroke-opacity=".75">
+          <path d="M280 90 L360 80 L450 100"/>
+          <path d="M280 90 L310 150 L400 170"/>
+        </g>
+        <!-- nodes: dormant -->
+        <circle cx="520" cy="70" r="11" fill="var(--bg2)" stroke="var(--line)" stroke-width="2"/>
+        <circle cx="500" cy="210" r="11" fill="var(--bg2)" stroke="var(--line)" stroke-width="2"/>
+        <circle cx="360" cy="210" r="11" fill="var(--bg2)" stroke="var(--line)" stroke-width="2"/>
+        <!-- spread -->
+        <circle cx="450" cy="100" r="13" fill="color-mix(in srgb, var(--acc2) 35%, var(--card))" stroke="var(--acc2)" stroke-width="2.2"/>
+        <circle cx="400" cy="170" r="13" fill="color-mix(in srgb, var(--acc2) 35%, var(--card))" stroke="var(--acc2)" stroke-width="2.2"/>
+        <circle cx="310" cy="150" r="13" fill="color-mix(in srgb, var(--acc2) 35%, var(--card))" stroke="var(--acc2)" stroke-width="2.2"/>
+        <!-- seeds -->
+        <circle cx="280" cy="90" r="15" fill="color-mix(in srgb, var(--acc) 40%, var(--card))" stroke="var(--acc)" stroke-width="2.6"/>
+        <circle cx="360" cy="80" r="15" fill="color-mix(in srgb, var(--acc) 40%, var(--card))" stroke="var(--acc)" stroke-width="2.6"/>
+        <text x="280" y="94" text-anchor="middle" class="d-s" style="fill:var(--text);font-weight:700">seed</text>
+        <text x="360" y="84" text-anchor="middle" class="d-s" style="fill:var(--text);font-weight:700">seed</text>
+        <text x="450" y="104" text-anchor="middle" class="d-s">spread</text>
+        <!-- palace tag on a seed -->
+        <rect x="318" y="46" width="86" height="22" rx="8" fill="var(--bg2)" stroke="var(--line)"/>
+        <text x="361" y="61" text-anchor="middle" class="d-s">👩‍👧❤️📖</text>
+        <!-- arrow to recalled -->
+        <path d="M616 136 H666" stroke="var(--acc)" stroke-width="2" marker-end="url(#arr)"/>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--acc)"/>
+          </marker>
+        </defs>
+        <!-- recalled stack -->
+        <g>
+          <rect x="666" y="52" width="240" height="54" rx="10" fill="color-mix(in srgb, var(--acc) 10%, var(--card))" stroke="var(--acc)"/>
+          <text x="682" y="74" class="d-t">#2 Miso hates the vacuum</text>
+          <text x="682" y="92" class="d-s">meaning 0.81 · recalled</text>
+          <rect x="674" y="116" width="232" height="46" rx="10" fill="var(--card)" stroke="var(--line)"/>
+          <text x="690" y="136" class="d-t">#1 two cats, Miso and Pickle</text>
+          <text x="690" y="152" class="d-s">meaning 0.58</text>
+          <rect x="682" y="172" width="224" height="46" rx="10" fill="var(--card)" stroke="var(--line)"/>
+          <text x="698" y="192" class="d-t">#3 Pickle, adopted in March</text>
+          <text x="698" y="208" class="d-s">topic cat</text>
+        </g>
+        <!-- sleep badge -->
+        <text x="401" y="238" text-anchor="middle" class="d-lbl">sleep decays unused links and compresses stale memories</text>
+      </svg>
+    </div>
+
+    <div class="flow">
+      <article class="f"><span class="badge">1</span><h3>Neurons</h3><p>Each memory is a neuron. Each topic tag is a concept neuron. Core personality stays in the system prompt, not in this recall path.</p></article>
+      <article class="f"><span class="badge">2</span><h3>Synapses</h3><p>Related, same-topic and chain links, plus learned Hebbian edges between memories that fired together in a prompt.</p></article>
+      <article class="f"><span class="badge">3</span><h3>Recall</h3><p>Seed by meaning, rare shared words, topic names and typed emoji codes. Two hops of spreading activation, then a floor, near-duplicate suppression and a character budget.</p></article>
+      <article class="f"><span class="badge">4</span><h3>Consolidation</h3><p><code>consolidate()</code> is sleep: unused memories and synapses fade, near-duplicates merge (archived, never deleted), stale text compresses to a gist, and recurring behaviour can become a versioned core rule.</p></article>
+      <article class="f"><span class="badge">5</span><h3>Palace</h3><p>Optional 3-emoji addresses: Subject + Emotion + Role, from a small palette. Memories sharing two slots get a weak link. A typed code is a direct trigger.</p></article>
+    </div>
+    <p class="fine">The few steps that need an LLM (extracting memories from a chat, labelling a taught fact, summarising a faded cluster) take a <code>generate(system, user, max_tokens)</code> callable you provide. Details: <a href="DESIGN.md">DESIGN.md</a>.</p>
+  </div>
+</section>
+
+<section id="quickstart" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">Quickstart</p>
+    <h2>From a clone to a recalled memory.</h2>
+    <div class="install-tabs" data-tabs>
+      <div class="tabbar" role="tablist" aria-label="Install">
+        <button type="button" role="tab" data-tab="pip" aria-selected="true">From GitHub</button>
+        <button type="button" role="tab" data-tab="clone" aria-selected="false">From a checkout</button>
+        <button type="button" role="tab" data-tab="hash" aria-selected="false">Tests, no model</button>
+      </div>
+      <div class="tabpane" data-pane="pip">
+        <pre data-copy="pip install &quot;nix-brain[bge] @ git+https://github.com/osimodev/nix-brain.git&quot;&#10;git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain&#10;python scripts/download_model.py&#10;python examples/quickstart.py"><code>pip install "nix-brain[bge] @ git+https://github.com/osimodev/nix-brain.git"
+<span class="c"># then, from a clone, download the MIT bge-small model once:</span>
+git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain
+python scripts/download_model.py
+python examples/quickstart.py</code></pre>
+        <button class="copy" type="button">Copy</button>
+      </div>
+      <div class="tabpane" data-pane="clone" hidden>
+        <pre data-copy="git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain&#10;pip install -e &quot;.[bge,test]&quot;&#10;python scripts/download_model.py&#10;python examples/quickstart.py"><code>git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain
+pip install -e ".[bge,test]"
+python scripts/download_model.py
+python examples/quickstart.py</code></pre>
+        <button class="copy" type="button">Copy</button>
+      </div>
+      <div class="tabpane" data-pane="hash" hidden>
+        <pre data-copy="git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain&#10;pip install -e &quot;.[test]&quot;&#10;python -m pytest -q&#10;python examples/quickstart.py --hash"><code>git clone https://github.com/osimodev/nix-brain &amp;&amp; cd nix-brain
+pip install -e ".[test]"
+python -m pytest -q
+python examples/quickstart.py --hash
+<span class="c"># the hash embedder matches on shared words, not meaning. For real recall, install [bge].</span></code></pre>
+        <button class="copy" type="button">Copy</button>
+      </div>
+    </div>
+    <p class="fine">Needs Python 3.10 or newer. numpy is required; onnxruntime and tokenizers are optional and only needed for bge-small. There is no PyPI package yet, so <code>pip install nix-brain</code> will not work today.</p>
+
+    <div class="qs">
+      <div>
+        <ol class="qs-list">
+          <li><b>Create a store.</b> <code>NixMemory(Path("./my-agent"))</code> writes SQLite under that folder.</li>
+          <li><b>Add or teach facts.</b> Pass <code>created_at</code> if you are loading historical data.</li>
+          <li><b>Recall a message.</b> <code>r["block"]</code> is ready to paste into your prompt.</li>
+          <li><b>Sleep at night.</b> Call <code>consolidate()</code> once a day.</li>
+          <li><b>Optional:</b> <code>observe</code> a chat turn and later <code>run_pending(generate)</code> when idle.</li>
+        </ol>
+      </div>
+      <pre class="code" data-copy="from pathlib import Path&#10;from nix_brain import NixMemory&#10;&#10;mem = NixMemory(Path(&quot;./my-agent&quot;))&#10;mem.add(&quot;The user has two cats called Miso and Pickle.&quot;,&#10;        source=&quot;chat&quot;, topics=[&quot;cats&quot;, &quot;pets&quot;], emotion=&quot;affection&quot;)&#10;mem.teach(&quot;The user is allergic to peanuts.&quot;)&#10;r = mem.recall(&quot;what are my cats called?&quot;)&#10;print(r[&quot;block&quot;])&#10;mem.consolidate()"><code><span class="c"># examples/quickstart.py does this with 39 invented memories</span>
+from pathlib import Path
+from nix_brain import NixMemory
+
+mem = NixMemory(Path("./my-agent"))
+mem.add("The user has two cats called Miso and Pickle.",
+        source="chat", topics=["cats", "pets"], emotion="affection")
+mem.teach("The user is allergic to peanuts.")
+r = mem.recall("what are my cats called?")
+print(r["block"])
+mem.consolidate()</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="benchmark" class="sec alt">
+  <div class="wrap">
+    <p class="eyebrow">LoCoMo benchmark</p>
+    <h2>Retrieval numbers we actually measured.</h2>
+    <p class="sub">Retrieval only, no LLM answering: does the gold evidence turn appear in the top 5 recalled memories? Official <a href="https://github.com/snap-research/locomo">LoCoMo</a> conversations, 10 conversations, 5,882 turns, bge-small (ONNX) on a CPU-only Linux box, 6 Dec 2026. Re-run with <code>python benchmarks/locomo/run_locomo.py</code>.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Mode</th><th>Any-Evidence Hit@5</th><th>Full-Evidence Recall@5</th><th>MRR@5</th><th>Adv. empty-rate</th><th>Median ms</th><th>p95 ms</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>vector</th><td>49.34%</td><td>44.22%</td><td>0.3471</td><td>2.24%</td><td>14.01</td><td>17.17</td></tr>
+          <tr class="us"><th>graph</th><td>57.77%</td><td>52.23%</td><td>0.3979</td><td>0.22%</td><td>15.4</td><td>18.47</td></tr>
+          <tr><th>graph + palace</th><td>58.58%</td><td>52.95%</td><td>0.4086</td><td>0.22%</td><td>15.37</td><td>18.37</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bars bench-bars" aria-label="Any-Evidence Hit@5 by mode">
+      <div class="bar" style="--w:84.2%;--c:var(--mute)"><span>vector</span><i></i><em>49.34%</em></div>
+      <div class="bar" style="--w:98.6%;--c:var(--acc)"><span>graph</span><i></i><em>57.77%</em></div>
+      <div class="bar" style="--w:100%;--c:var(--acc2)"><span>graph + palace</span><i></i><em>58.58%</em></div>
+    </div>
+    <p class="fine">Bars are Any-Evidence Hit@5, scaled to the best mode in this run (58.58%).</p>
+
+    <h3 class="mt">By LoCoMo category (Hit@5)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Category</th><th>vector</th><th>graph</th><th>graph + palace</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Multi-hop</th><td>50.71%</td><td>54.96%</td><td>56.38%</td></tr>
+          <tr><th>Temporal</th><td>61.99%</td><td>64.17%</td><td>65.11%</td></tr>
+          <tr><th>Open-domain</th><td>32.61%</td><td>36.96%</td><td>36.96%</td></tr>
+          <tr><th>Single-hop</th><td>54.70%</td><td>61.24%</td><td>61.83%</td></tr>
+          <tr><th>Adversarial</th><td>32.74%</td><td>52.69%</td><td>53.59%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="ticks caveats" style="margin-top:28px">
+      <li><b>The graph beats plain vector recall</b> by +8.4 points of Hit@5 and +8.0 points of Full-Evidence Recall@5, in every category.</li>
+      <li><b>These are retrieval numbers, not end-to-end answer accuracy.</b> They cannot be compared with LLM-judged LoCoMo scores from other systems.</li>
+      <li><b>Adversarial questions have no true answer</b> in LoCoMo, so returning nothing is the right behaviour. The graph almost never returns nothing (0.22% empty vs 2.24% for vector). That is not a win: there is no abstention gate yet.</li>
+      <li><b>vector and graph match</b> a private baseline of the same engine from 27 Nov 2026 to the last digit. graph + palace is 0.4 points lower here (58.58% vs 58.98%). The likely cause is the generic palace classifier in this repo; that was not isolated.</li>
+      <li><b>LoCoMo is CC BY-NC 4.0</b> and is not redistributed. The runner downloads it. Latency includes the query embedding, on a shared CPU-only box.</li>
+    </ul>
+    <p class="fine">Raw aggregates and the private-baseline table: <a data-github-path="blob/main/benchmarks/locomo/RESULTS.md" href="https://github.com/osimodev/nix-brain/blob/main/benchmarks/locomo/RESULTS.md">RESULTS.md</a>.</p>
+  </div>
+</section>
+
+<section id="roadmap" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">Early preview and roadmap</p>
+    <h2>Shipped enough to try, not finished.</h2>
+    <div class="cols">
+      <div class="card hl">
+        <p class="eyebrow small">Now · v0.1.0 · 6 Dec 2026</p>
+        <h3>What this preview includes</h3>
+        <ul class="v">
+          <li>The memory store, neuron graph, consolidation and optional emoji palace</li>
+          <li>A synthetic example and tests that pass without downloading a model</li>
+          <li>A LoCoMo retrieval runner and the numbers on this page, from a real run of this code</li>
+          <li>MIT licence, no telemetry, no personal data in the repo</li>
+        </ul>
+        <p class="fine"><a data-github-path="releases" href="https://github.com/osimodev/nix-brain/releases">Releases on GitHub</a> · <a data-github-path="commits/main" href="https://github.com/osimodev/nix-brain/commits/main">Commit history</a></p>
+      </div>
+      <div class="card">
+        <p class="eyebrow small">Roadmap · ideas, no dates</p>
+        <h3>What we want to do next</h3>
+        <ul class="road">
+          <li><b>A cross-encoder rerank and BM25 + dense hybrid fusion.</b> A private prototype of the rerank stage reached 70.25% Hit@5 on LoCoMo answerable questions, against 60.29% for graph + palace in that same run. It is not in this preview.</li>
+          <li><b>An abstention gate,</b> so the graph can return nothing when nothing is relevant, and a better palace classifier.</li>
+          <li><b>A small in-memory index</b> of people, dates and places for fast factual lookups.</li>
+          <li><b>End-to-end LoCoMo / LongMemEval</b> with answer scoring, so the numbers can be compared with other memory systems.</li>
+          <li><b>A PyPI package</b> and an adapter for popular local-LLM chat servers.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="youtube" class="sec alt">
+  <div class="wrap">
+    <div class="yt-card">
+      <div class="yt-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="68" height="48"><rect width="68" height="48" rx="12" fill="#ff0033"/><path d="M27 14l20 10-20 10z" fill="#fff"/></svg></div>
+      <div>
+        <p class="eyebrow">Community</p>
+        <h2>Watch Jimmy &amp; Joe on YouTube.</h2>
+        <p class="sub">The channel from the people who made nix.brain: podcast episodes and stories with Jimmy and Joe. It is the best way to say thanks, and the one thing we ask for.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://www.youtube.com/@jnjaistudio" target="_blank" rel="noopener">Open the channel</a>
+          <a class="btn" data-github-path="issues" href="https://github.com/osimodev/nix-brain/issues">Ask or report on GitHub</a>
+          <a class="btn" data-github-path="blob/main/CONTRIBUTING.md" href="https://github.com/osimodev/nix-brain/blob/main/CONTRIBUTING.md">Contribute</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="sec">
+  <div class="wrap">
+    <div class="about">
+      <img class="avatar" src="assets/osimodev.webp" width="96" height="96" alt="osimodev avatar: a steampunk unicorn head in a circle">
+      <div>
+        <p class="eyebrow">Who is behind it</p>
+        <h2>Made by osimodev.</h2>
+        <p class="sub">nix.brain is built by OSIMO C (<a href="https://github.com/osimodev">osimodev</a>) with Grok (see <a href="https://osimodev.github.io/">all projects</a>), as the memory behind a private local assistant. It is MIT licensed, with no paid edition, no tracking and nothing to sell you. It is an independent project, not an xAI or Grok product.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="sec alt">
+  <div class="wrap narrow">
+    <p class="eyebrow">FAQ</p>
+    <h2>Questions people ask.</h2>
+    <details><summary>Is it really free?</summary><p>Yes. nix-brain is MIT licensed, with no paid tier, no account and no telemetry.</p></details>
+    <details><summary>Is this an official Grok or xAI product?</summary><p>No. It is an independent open-source project built with Grok. The name Grok belongs to xAI.</p></details>
+    <details><summary>Does it phone home?</summary><p>No. There is no telemetry, no account and no update check. The only optional network calls are the one-off downloads of the embedding model and, if you run the benchmark, the LoCoMo dataset. Recall itself never goes to the network.</p></details>
+    <details><summary>Is it on PyPI?</summary><p>Not yet. Install from GitHub with <code>pip install "nix-brain[bge] @ git+https://github.com/osimodev/nix-brain.git"</code>, or clone the repo and <code>pip install -e ".[bge]"</code>. A PyPI release is on the roadmap.</p></details>
+    <details><summary>Do I have to download a model?</summary><p>For real semantic recall, yes: <code>scripts/download_model.py</code> fetches BAAI/bge-small-en-v1.5 (MIT, about 130 MB). Without it, nix-brain falls back to a hash embedder that matches on shared words. That is for tests and demos only.</p></details>
+    <details><summary>Does it send my memories anywhere?</summary><p>No. The database is plain SQLite under the folder you pass to <code>NixMemory</code>. This repo ships no personal data; the example memories are invented.</p></details>
+    <details><summary>Can I compare these LoCoMo scores with Mem0, Letta or Zep?</summary><p>Not fairly, not yet. This preview reports retrieval Hit@5, not end-to-end answer quality. An answer-scoring harness is on the roadmap.</p></details>
+    <details><summary>What is the palace for?</summary><p>A compact 3-emoji address on each personal memory. It is optional. On LoCoMo it is close to a wash, because those questions never type an emoji code. It helps when a user types a code, or when two memories share two of the three slots.</p></details>
+    <details><summary>How do I contribute?</summary><p>Read CONTRIBUTING.md in the repo. Add a test for every behaviour change. Tests must pass without downloading a model. Please keep real names, chats and memories out of anything you commit.</p></details>
+  </div>
+</section>
+
+<section class="sec final">
+  <div class="wrap center">
+    <h2>Give your bot a memory it can keep.</h2>
+    <p class="sub">Clone it, run the synthetic example, and read what it recalls.</p>
+    <div class="cta center-cta">
+      <a class="btn primary" href="#quickstart">Install the preview</a>
+      <a class="btn" data-github href="https://github.com/osimodev/nix-brain">Star it on GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="brand" href="#top"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="16" height="16"><g fill="none" stroke="#45e0a5" stroke-width="1.7" stroke-linecap="round"><path d="M10.5 12.5 L21 11"/><path d="M11 13.5 L16 20.5"/><path d="M21 12 L17 20.5"/></g><circle cx="10" cy="12" r="3.1" fill="#45e0a5"/><circle cx="22" cy="10.5" r="2.6" fill="#6aa8ff"/><circle cx="16" cy="22" r="3.1" fill="#45e0a5"/></svg></span>nix.brain</a>
+      <nav aria-label="Footer"><a href="https://osimodev.github.io/">osimodev: all projects</a><a data-github href="https://github.com/osimodev/nix-brain">GitHub</a><a href="https://www.youtube.com/@jnjaistudio" target="_blank" rel="noopener">YouTube</a><a data-github-path="releases" href="https://github.com/osimodev/nix-brain/releases">Releases</a><a data-github-path="issues" href="https://github.com/osimodev/nix-brain/issues">Issues</a><a data-github-path="blob/main/CONTRIBUTING.md" href="https://github.com/osimodev/nix-brain/blob/main/CONTRIBUTING.md">Contributing</a><a data-github-path="blob/main/LICENSE" href="https://github.com/osimodev/nix-brain/blob/main/LICENSE">MIT licence</a></nav>
+    </div>
+    <p class="support">If you install it and enjoy it, don't buy us a coffee, just watch one of our YouTube videos in full at <a href="https://www.youtube.com/@jnjaistudio" target="_blank" rel="noopener">https://www.youtube.com/@jnjaistudio</a></p>
+    <div class="maker"><img src="assets/osimodev.webp" width="28" height="28" alt=""><span>Made by <a href="https://github.com/osimodev">osimodev</a></span></div>
+    <p class="fine">© 2026 OSIMO C / Good Boy Media. MIT licensed. An independent project built with Grok. Not affiliated with, endorsed by or an official product of xAI or Grok. Other names are trademarks of their owners.</p>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

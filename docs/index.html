@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nix.brain: graph memory for a local LLM persona</title>
-<meta name="description" content="N.I.X. (Neural Index eXperience) is local graph memory for a private AI assistant. SQLite, a small embedding model, no cloud and no tokens. Early preview, MIT licensed.">
-<meta property="og:title" content="nix.brain: graph memory for a local LLM persona">
+<title>nix.brain: graph memory for local LLMs</title>
+<meta name="description" content="nix.brain is graph memory for local LLMs and long-term memory for AI agents. N.I.X. (Neural Index eXperience) stores memories in SQLite, uses vector search and a neuron graph, and runs with no cloud and no tokens. Early preview, MIT licensed.">
+<meta property="og:title" content="nix.brain: graph memory for local LLMs">
 <meta property="og:description" content="Give your local LLM a memory that lasts. N.I.X. stores memories in SQLite, wires them into a neuron graph and recalls the few that matter. Early preview. No cloud, no tokens.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="nix.brain">
@@ -15,9 +15,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="nix.brain: Give your local LLM a memory that lasts.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="nix.brain: graph memory for a local LLM persona">
+<meta name="twitter:title" content="nix.brain: graph memory for local LLMs">
 <meta name="twitter:description" content="Give your local LLM a memory that lasts. Local graph memory, no cloud, no tokens. Early preview.">
 <meta name="twitter:image" content="https://osimodev.github.io/nix-brain/og-image.png">
+<meta name="twitter:image:alt" content="nix.brain: Give your local LLM a memory that lasts.">
 <link rel="canonical" href="https://osimodev.github.io/nix-brain/">
 <meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -27,6 +28,29 @@
 <link rel="stylesheet" href="style.css">
 <script>
 (function(){try{var t=localStorage.getItem('bb-theme');if(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "nix.brain",
+  "alternateName": ["nix-brain", "N.I.X.", "Neural Index eXperience"],
+  "description": "Graph memory for local LLMs and long-term memory for AI agents. Stores memories in SQLite, wires them into a neuron graph and recalls the few that matter, with no cloud and no tokens.",
+  "url": "https://osimodev.github.io/nix-brain/",
+  "codeRepository": "https://github.com/osimodev/nix-brain",
+  "programmingLanguage": "Python",
+  "runtimePlatform": "Python",
+  "license": "https://opensource.org/licenses/MIT",
+  "applicationCategory": "DeveloperApplication",
+  "isAccessibleForFree": true,
+  "author": {
+    "@type": "Person",
+    "name": "OSIMO C",
+    "url": "https://github.com/osimodev",
+    "identifier": "osimodev"
+  }
+}
 </script>
 </head>
 <body>
@@ -52,7 +76,7 @@
     <div class="hero-copy">
       <p class="eyebrow">Early preview · Free and open source · MIT</p>
       <h1>Give your local LLM a memory <span class="grad">that lasts.</span></h1>
-      <p class="lead"><b>N.I.X.</b> (Neural Index eXperience) stores what someone tells their assistant as small memories in SQLite, wires them into a graph, and recalls the few that matter for the next message. No cloud, no tokens, no services.</p>
+      <p class="lead"><b>N.I.X.</b> (Neural Index eXperience) is graph memory for local LLMs and long-term memory for AI agents. It stores what someone tells their assistant as small memories in SQLite, wires them into a graph, and recalls the few that matter for the next message. No cloud, no tokens, no services.</p>
       <div class="cta">
         <a class="btn primary" href="#quickstart">Install the preview</a>
         <a class="btn" href="#demo">Watch the demo</a>

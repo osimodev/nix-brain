@@ -136,9 +136,9 @@ details p{margin:0 0 16px;color:var(--mute)}
  .grid.use,.chips{grid-template-columns:1fr 1fr}.yt-card,.about{flex-direction:column;align-items:flex-start}.yt-card{padding:26px}
 }
 @media (max-width:560px){.chips,.grid.use{grid-template-columns:1fr}.yt-play svg{width:76px}.nav-right .btn.small{display:none}}
-.hero-copy{min-width:0}.install-line{max-width:100%;width:fit-content}.install-line code{overflow-x:auto;white-space:nowrap;font-size:14px;min-width:0;scrollbar-width:none}.install-line code::-webkit-scrollbar{display:none}
+.hero-copy{min-width:0}.install-line{max-width:100%;width:100%;min-width:0;overflow:hidden;box-sizing:border-box}.install-line code{flex:1 1 auto;min-width:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
 @media (max-width:560px){.install-line code{font-size:12.5px}}
-.hero-grid{grid-template-columns:1.12fr 1fr}.install-line code{font-size:13px}.install-line{padding:10px 12px;gap:8px}
+.hero-grid{grid-template-columns:1.12fr 1fr}.install-line{padding:10px 12px;gap:8px}
 @media (max-width:900px){.hero-grid{grid-template-columns:1fr}}
 .hub-link{display:inline-flex;align-items:center;gap:8px;color:var(--mute);text-decoration:none;font-size:14px;padding:4px 10px 4px 5px;border:1px solid var(--line);border-radius:99px}.hub-link:hover{color:var(--text);border-color:var(--acc)}
 .hub-link img{width:22px;height:22px;border-radius:50%;background:#eee9de}.links a.hub-m{display:none}

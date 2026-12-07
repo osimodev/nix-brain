@@ -22,6 +22,11 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any
 
+from .budget import keep_within_budget
+from .ranker_defaults import (
+    DECAY, DEFAULT_BUDGET, DEFAULT_K, HOPS, IDF_CUTOFF, RESEARCH_MIN, SEED_CAP, SEED_MIN,
+)
+
 CONCEPT_BASE = -1  # concept neuron ids are negative so they never collide with memory ids
 
 GRAPH_SCHEMA = """
@@ -273,9 +278,10 @@ class NeuronGraph:
         return self.g
 
     # .......................................................... recall ("a thought")
-    def recall(self, qv, message: str, *, test: bool = False, exclude_ids=(), k: int = 7, hops: int = 2,
-               decay: float = 0.5, budget: int = 5500, max_research: int = 2, use_embed: bool = True,
-               seed_min: float = 0.58, research_min: float = 0.62) -> dict[str, Any]:
+    def recall(self, qv, message: str, *, test: bool = False, exclude_ids=(), k: int = DEFAULT_K,
+               hops: int = HOPS, decay: float = DECAY, budget: int = DEFAULT_BUDGET, max_research: int = 2,
+               use_embed: bool = True, seed_min: float = SEED_MIN, research_min: float = RESEARCH_MIN,
+               idf_cutoff: float = IDF_CUTOFF, seed_cap: int = SEED_CAP) -> dict[str, Any]:
         t0 = time.perf_counter()
         g = self.graph()
         np = self.mem.np
@@ -288,7 +294,7 @@ class NeuronGraph:
         lex: dict[int, float] = defaultdict(float)
         for w in qw:
             idf = g.idf.get(w, 0.0)
-            if idf < 2.0:  # common words (memory, user, ...) carry no signal
+            if idf < idf_cutoff:  # common words (memory, user, ...) carry no signal
                 continue
             for i in g.inv.get(w, ()):
                 lex[i] += idf
@@ -307,9 +313,9 @@ class NeuronGraph:
                 if g.kind[i] == "research_fact":
                     if len(res) < 4:
                         res.append(i)
-                elif len(pers) < 24:
+                elif len(pers) < seed_cap:
                     pers.append(i)
-                if len(pers) >= 24 and len(res) >= 4:
+                if len(pers) >= seed_cap and len(res) >= 4:
                     break
             for i in pers + res:
                 s = float(sims[i])
@@ -346,7 +352,7 @@ class NeuronGraph:
                 # can otherwise dilute the spread below the 0.2 spread-only floor (e.g. a test-pool
                 # neighbour on the same topic). Common tags (idf < 2) still only spread.
                 cid_idf = min((g.idf.get(w, 0.0) for w in ws), default=0.0)
-                if cid_idf >= 2.0:
+                if cid_idf >= idf_cutoff:
                     for nid, _w in g.adj.get(cid, ()):
                         i = g.pos.get(nid)
                         if i is None or not eligible(i):
@@ -403,7 +409,7 @@ class NeuronGraph:
             if any(float(v @ c) > 0.92 for c in chosen):
                 continue
             ln = len(g.rows[i].get("text") or "") + 80
-            if used + ln > budget:
+            if not keep_within_budget(used, ln, budget):
                 continue
             out.append({"id": nid, "i": i, "kind": g.kind[i], "score": round(score, 3),
                         "seeded": nid in seed, "why": why.get(nid, "spread"),

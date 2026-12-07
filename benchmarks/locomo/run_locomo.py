@@ -200,7 +200,7 @@ def run_conversation(memmod, item, cfg, shared_embedder) -> dict[str, Any]:
                     if mid is not None and mid not in gold:
                         gold.append(mid)
                 t0 = time.perf_counter()
-                out = mem.recall(q.get("question") or "", test=False, touch=False,
+                out = mem.recall(q.get("question") or "", test=False, touch=bool(cfg.get("touch", False)),
                                  mode="graph" if mode != "vector" else "vector")
                 ms = (time.perf_counter() - t0) * 1000
                 ids = [int(x["id"]) for x in (out.get("items") or [])]
@@ -226,8 +226,11 @@ def main() -> None:
 
     import nix_brain.memory as memmod
     from nix_brain.embedder import make_embedder
+    from benchmarks.locomo.provenance import assemble_provenance
+    from benchmarks.locomo.protocol import cfg_from_protocol, load_protocol, protocol_sha256
 
-    cfg = {"embedder": args.embedder, "memory_mode": "vector", "memory_max_recall": 5}
+    protocol = load_protocol()
+    cfg = cfg_from_protocol(protocol, embedder=args.embedder)
     shared = make_embedder(ROOT, cfg)
     data = load_locomo()
     if args.limit:
@@ -244,11 +247,14 @@ def main() -> None:
         per_conv.append({"sample_id": r["sample_id"], "n_turns": r["n_turns"], "seconds": round(time.perf_counter() - t0, 1)})
         print(f"  {r['sample_id']}: {r['n_turns']} turns in {per_conv[-1]['seconds']}s", flush=True)
 
+    provenance = assemble_provenance(ROOT)
     report = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "embedder": args.embedder,
               "conversations": len(data), "turns": n_turns,
+              "provenance": provenance,
               "overall": {m: summarise(all_rows[m]) for m in MODES},
               "by_category": {CAT_NAME[c]: {m: summarise([r for r in all_rows[m] if r["category"] == c]) for m in MODES}
                               for c in CAT_NAME}}
+    print("config", protocol_sha256())
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"locomo_{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}_{args.embedder}.json"
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")

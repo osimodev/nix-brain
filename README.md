@@ -102,7 +102,8 @@ Reproduced with this repo's code (bge-small, CPU only, 6 Dec 2026):
 * Adversarial questions have no true answer in LoCoMo, so returning nothing for them is the right behaviour. The graph almost never returns nothing (0.22% empty vs 2.24% for vector), which is **not** a win: there is no abstention gate yet (on the roadmap).
 * `vector` and `graph` match the author's private baseline run of 27 Nov 2026 exactly; `graph + palace` is 0.4 points lower here, probably because the palace classifier in this repo is a generic rewrite.
 * These are **retrieval** numbers, not end-to-end answer accuracy, so they cannot be compared with LLM-judged LoCoMo scores from other systems.
-* LoCoMo is CC BY-NC 4.0 and is not redistributed: the script downloads it. Reproduce with `python benchmarks/locomo/run_locomo.py` (about 3 minutes on 8 CPUs; `--limit 1` for a quick check).
+* LoCoMo is CC BY-NC 4.0 and is not redistributed: the script downloads the pinned file. Reproduce with `python benchmarks/locomo/run_locomo.py` (about 3 minutes on 8 CPUs; `--limit 1` for a quick check).
+* Headline knobs (k, character budget, tier thresholds, seed floor, half-lives, empty bge query prefix, touch off) are frozen in [protocol.json](benchmarks/locomo/protocol.json). The runner copies that file's hash into the results JSON. Every arm uses the same k and the same skip-and-continue character budget.
 
 ## Tests
 

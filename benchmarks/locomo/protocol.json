@@ -1,0 +1,40 @@
+{
+  "name": "locomo-headline",
+  "headline": {
+    "k": 5,
+    "budget_chars": 5500,
+    "touch": false,
+    "query_prefix": "",
+    "palace": false,
+    "overflow": "skip-and-continue"
+  },
+  "code_defaults": {
+    "memory_max_recall": 7,
+    "memory_recall_chars": 5500,
+    "seed_min": 0.58,
+    "research_min": 0.62,
+    "seed_cap": 24,
+    "hops": 2,
+    "decay": 0.5,
+    "idf_cutoff": 2.0,
+    "link_similarity": 0.72,
+    "related_min_weight": 1.5,
+    "tier_thresholds": {
+      "recent": 0.6,
+      "working": 0.65,
+      "long-term": 0.7,
+      "core": 0.6
+    },
+    "half_life_days": {
+      "chat": 7.0,
+      "import": 7.0,
+      "file": 7.0,
+      "taught": 60.0,
+      "summary": 90.0,
+      "web": 30.0
+    },
+    "recent_days": 3,
+    "intra_op_num_threads": 4,
+    "query_prefix": ""
+  }
+}

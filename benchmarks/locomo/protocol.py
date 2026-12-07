@@ -8,7 +8,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROTOCOL_PATH = HERE / "protocol.json"
 
-_TOP = {"name", "headline", "code_defaults"}
+_TOP = {"name", "headline", "code_defaults", "models"}
+_MODELS = {"reader", "judge", "temperature"}
 _HEADLINE = {"k", "budget_chars", "touch", "query_prefix", "palace", "overflow"}
 _DEFAULTS = {
     "memory_max_recall", "memory_recall_chars", "seed_min", "research_min", "seed_cap",
@@ -36,6 +37,9 @@ def load_protocol(path: Path | None = None) -> dict:
     _exact(data["code_defaults"], _DEFAULTS, "code_defaults keys")
     _exact(data["code_defaults"]["tier_thresholds"], _TIERS, "tier_thresholds")
     _exact(data["code_defaults"]["half_life_days"], _HALFLIFE, "half_life_days")
+    _exact(data["models"], _MODELS, "models")
+    if data["models"]["temperature"] != 0:
+        raise SystemExit("reader and judge temperature must be 0")
     headline = data["headline"]
     if headline["query_prefix"] != "":
         raise SystemExit("non-empty query_prefix cannot be the headline entry point")

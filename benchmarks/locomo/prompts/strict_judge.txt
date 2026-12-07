@@ -1,0 +1,14 @@
+Label the generated answer as CORRECT or WRONG.
+
+CORRECT only when all of the following hold:
+- the generated answer gives the same essential answer as the gold answer
+- every required item in the gold answer is present
+- the generated answer does not contradict the gold answer
+
+WRONG when any required item is missing, when the generated answer contradicts the gold answer, or when the generated answer abstains while the gold answer contains an answer. Abstaining means saying you do not know, that it was not mentioned, or that you cannot answer.
+
+Return JSON only, with the key "label" set to CORRECT or WRONG. Do not include both words.
+
+Question: {question}
+Gold answer: {gold_answer}
+Generated answer: {generated_answer}

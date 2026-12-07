@@ -252,7 +252,18 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="only the first N conversations")
     ap.add_argument("--embedder", default="bge", choices=["bge", "hash"])
+    ap.add_argument("--synthetic", action="store_true",
+                    help="score the built-in synthetic fixture; no LoCoMo download and no model API")
     args = ap.parse_args()
+    if args.synthetic:
+        from benchmarks.locomo.answers import render_report, score_fixture
+        report = score_fixture()
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        out = RESULTS / "synthetic_answers.json"
+        out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(render_report(report))
+        print("written:", out)
+        return
 
     import nix_brain.memory as memmod
     from nix_brain.embedder import make_embedder

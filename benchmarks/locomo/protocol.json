@@ -36,5 +36,10 @@
     "recent_days": 3,
     "intra_op_num_threads": 4,
     "query_prefix": ""
+  },
+  "models": {
+    "reader": "unconfigured",
+    "judge": "unconfigured",
+    "temperature": 0
   }
 }

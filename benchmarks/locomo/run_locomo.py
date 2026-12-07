@@ -170,6 +170,17 @@ def adversarial_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return summarise(rows_in(rows, {5}))
 
 
+def unscored_by_category(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Counts of unscored questions by category id. No question text."""
+    counts: dict[str, int] = {}
+    for row in rows:
+        if row.get("scored"):
+            continue
+        key = str(int(row.get("category") or 0))
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
 def heuristic_topics_fn():
     from nix_brain.memory import heuristic_topics
     return heuristic_topics
@@ -180,12 +191,14 @@ def run_conversation(memmod, item, cfg, shared_embedder) -> dict[str, Any]:
     from nix_brain.palace import palace_pair_synapses
 
     tmp = Path(tempfile.mkdtemp(prefix="nix_locomo_"))
+    previous_now = memmod.now_dt
     try:
         mem = NixMemory(tmp, cfg)
         mem.embedder = shared_embedder
         dia_to_mid: dict[str, int] = {}
         first = last = None
         n_turns = 0
+        n_duplicate_dia = 0
         for _n, date_raw, turns in iter_sessions(item["conversation"]):
             dt = parse_session_dt(date_raw)
             first = dt if first is None else min(first, dt)
@@ -199,9 +212,15 @@ def run_conversation(memmod, item, cfg, shared_embedder) -> dict[str, Any]:
                 mid = mem.add_memory(text, source="import", topics=heuristic_topics_fn()(text),
                                      created_at=dt.isoformat(timespec="seconds"), enriched=True)
                 dia = turn.get("dia_id") or ""
+                canon = canon_dia(dia)
+                if canon and canon in dia_to_mid:
+                    n_duplicate_dia += 1
+                    print(f"warning: duplicate dialogue id {canon}", flush=True)
                 dia_to_mid[dia] = mid
-                dia_to_mid.setdefault(canon_dia(dia), mid)
-        memmod.now_dt = lambda at=(last + timedelta(hours=1)): at  # evaluation clock
+                dia_to_mid.setdefault(canon, mid)
+        if last is not None:
+            clock = last + timedelta(hours=1)
+            memmod.now_dt = lambda at=clock: at  # evaluation clock, one hour after the last session
         with mem.lock:
             emoji_map = {int(r["id"]): r["emoji"] for r in
                          mem.db.execute("SELECT id, emoji FROM memories WHERE IFNULL(emoji,'')!=''").fetchall()}
@@ -243,8 +262,11 @@ def run_conversation(memmod, item, cfg, shared_embedder) -> dict[str, Any]:
         set_palace(True)
         res["graph_palace"] = evaluate("graph_palace")
         return {"sample_id": item.get("sample_id"), "n_turns": n_turns, "rows": res,
+                "n_duplicate_dia": n_duplicate_dia,
+                "n_unscored": unscored_by_category(res["vector"]),
                 "palace_synapses": len(palace_pair_synapses(list(mem._rows)))}
     finally:
+        memmod.now_dt = previous_now
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -295,6 +317,8 @@ def main() -> None:
         print(f"  {r['sample_id']}: {r['n_turns']} turns in {per_conv[-1]['seconds']}s", flush=True)
 
     provenance = assemble_provenance(ROOT)
+    source_rows = next((all_rows[m] for m in MODES if all_rows[m]), [])
+    provenance["n_unscored"] = unscored_by_category(source_rows)
     report = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "embedder": args.embedder,
               "conversations": len(data), "turns": n_turns,
               "provenance": provenance,

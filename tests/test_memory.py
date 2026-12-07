@@ -125,3 +125,13 @@ def test_model_dir_falls_back_to_the_checkout_download(tmp_path, monkeypatch):
                     directory.rmdir()
                 except OSError:
                     break
+
+
+def test_set_emoji_returns_false_when_the_memory_is_missing(tmp_path):
+    m = NixMemory(tmp_path, {"embedder": "hash"})
+    code = classify_personal_memory("The user's sister lives in Lisbon.", ["family"], "affection")
+    assert m.set_emoji(404, code) is False
+    mid = m.add("The user's sister lives in Lisbon.", topics=["family"], emotion="affection")
+    assert m.set_emoji(mid, "nope") is False
+    assert m.set_emoji(mid, code) is True
+    assert m.get(mid)["emoji"] == code

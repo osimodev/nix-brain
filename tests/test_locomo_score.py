@@ -76,6 +76,9 @@ def test_readme_names_the_tiered_arm():
     readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
     assert "plain vector" not in readme
     assert "tiered vector" in readme
+    assert "58.58%" in readme
+    assert "not a judged locomo score" in readme
+    assert "adversarial questions are included" in readme
     page = (ROOT / "docs" / "index.html").read_text(encoding="utf-8").lower()
     assert "plain vector" not in page
     assert "tiered vector" in page

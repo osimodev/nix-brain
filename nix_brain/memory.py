@@ -10,7 +10,7 @@ SQLite (FTS5) plus a small local embedding model. No network, no tokens.
                      memories recalled together get linked (Hebbian); teaching builds a chain.
 
 Recall modes (config ``memory_mode``): ``graph`` (default) spreads activation over the neuron
-graph in :mod:`nix_brain.brain`; ``vector`` is the plain tiered cosine-similarity recall.
+graph in :mod:`nix_brain.brain`; ``vector`` is the tiered cosine-similarity recall.
 """
 
 from __future__ import annotations
@@ -29,6 +29,12 @@ from zoneinfo import ZoneInfo
 
 from .embedder import make_embedder
 from .brain import NeuronGraph, first_emoji_code
+from .budget import keep_within_budget
+from .ranker_defaults import (
+    DECAY, DEFAULT_BUDGET, DEFAULT_K, HALF_LIFE_DAYS, HOPS, IDF_CUTOFF, LINK_SIM,
+    QUERY_PREFIX, RECENT_DAYS, RELATED_MIN_WEIGHT, RESEARCH_MIN, SEED_CAP, SEED_MIN,
+    TIER_THRESHOLDS,
+)
 from .hygiene import STRICT_EXTRACT_SYSTEM, is_chatter, junk_reason, keyword_gist
 from .palace import (
     assign_personal_emoji, classify_personal_memory, describe_code, display_code,
@@ -60,8 +66,6 @@ RECALL_CUE_RE = re.compile(
     r"the other day|what do you know about)\b",
     re.I,
 )
-
-HALF_LIFE_DAYS = {"chat": 7.0, "import": 7.0, "file": 7.0, "taught": 60.0, "summary": 90.0, "web": 30.0}
 
 # Source-linked research facts: trust labels for memories learned from the web (source="web").
 WEB_TRUST = ("strong", "lead", "weak")
@@ -506,7 +510,7 @@ class NixMemory:
         if m.get("pinned") or (m.get("kind") or "fact") == "core":
             return "core"
         ref = parse_iso(m.get("last_seen_at")) or parse_iso(m.get("created_at")) or at
-        if (at - ref) <= timedelta(days=float(self.c("memory_recent_days", 3))):
+        if (at - ref) <= timedelta(days=float(self.c("memory_recent_days", RECENT_DAYS))):
             return "recent"
         return "working" if self.activation(m, at) >= 0.2 else "long-term"
 
@@ -616,7 +620,7 @@ class NixMemory:
         near = self._nearest(vec, 1 if test else 0, exclude={mid}, k=4)
         with self.lock:
             for sim, m in near:
-                if sim >= float(self.c("memory_link_sim", 0.72)):
+                if sim >= float(self.c("memory_link_sim", LINK_SIM)):
                     self._link(mid, m["id"], "related", round(sim, 3))
             # same-topic path to the latest memory sharing the primary topic
             if tps:
@@ -966,9 +970,9 @@ class NixMemory:
 
     def recall(self, message: str, *, test: bool = False, exclude_ids: Iterable[int] = (), touch: bool = True,
                cue_ok: bool = True, mode: str | None = None) -> dict[str, Any]:
-        """mode (config memory_mode): 'vector' = tiered cosine-similarity recall only; 'graph' (default) =
-        the neuron graph feeds the result; 'shadow' = vector result is returned and the graph result is
-        computed beside it under out["graph_items"] (useful for A/B comparisons)."""
+        """mode (config memory_mode): 'cosine_topk' = top k by cosine only; 'vector' = tiered
+        cosine-similarity recall; 'graph' (default) = the neuron graph feeds the result; 'shadow' =
+        vector result is returned and the graph result is computed beside it under out["graph_items"]."""
         mode = str(mode or self.c("memory_mode", "graph")).lower()
         t0 = time.perf_counter()
         self._load_cache()
@@ -979,19 +983,29 @@ class NixMemory:
             return out
         at = now_dt()
         te = time.perf_counter()
-        qv = self.embedder.embed([message[:1500]])[0]
+        prefix = str(self.c("query_prefix", QUERY_PREFIX))
+        qv = self.embedder.embed([prefix + message[:1500]])[0]
         embed_ms = (time.perf_counter() - te) * 1000
         sims = self._mat @ qv
         cue = cue_ok and bool(RECALL_CUE_RE.search(message))
         drop = 0.05 if cue else 0.0
         T = {
-            "recent": float(self.c("memory_th_recent", 0.60)) - drop,
-            "working": float(self.c("memory_th_working", 0.65)) - drop,
-            "long-term": float(self.c("memory_th_long", 0.70)) - drop,
-            "core": 0.60 - drop,
+            "recent": float(self.c("memory_th_recent", TIER_THRESHOLDS["recent"])) - drop,
+            "working": float(self.c("memory_th_working", TIER_THRESHOLDS["working"])) - drop,
+            "long-term": float(self.c("memory_th_long", TIER_THRESHOLDS["long-term"])) - drop,
+            "core": float(self.c("memory_th_core", TIER_THRESHOLDS["core"])) - drop,
         }
         qwords = {w.lower() for w in re.findall(r"\w{3,}", message)} - STOP
         excl = set(exclude_ids)
+        if mode == "cosine_topk":
+            picked = self._cosine_topk(sims, test=test, exclude_ids=excl, at=at)
+            out.update(picked)
+            out["cue"] = cue
+            out["embed_ms"] = embed_ms
+            out["mode"] = "cosine_topk"
+            out["ms"] = (time.perf_counter() - t0) * 1000
+            self.last_recall_ms = out["ms"]
+            return out
         scored = []
         for i, m in enumerate(self._rows):
             if int(m.get("test") or 0) != int(test) or m["id"] in excl or (m.get("kind") or "fact") != "fact":
@@ -1009,7 +1023,7 @@ class NixMemory:
             score = eff + 0.08 * act
             scored.append((score, sim, tier, act, m))
         scored.sort(key=lambda x: -x[0])
-        primary = scored[: int(self.c("memory_max_recall", 5))]
+        primary = scored[: int(self.c("memory_max_recall", DEFAULT_K))]
         chosen_ids = {x[4]["id"] for x in primary}
         linked: list[tuple[str, dict[str, Any]]] = []
         if primary:
@@ -1017,10 +1031,11 @@ class NixMemory:
             ids = list(chosen_ids)
             ph = ",".join("?" * len(ids))
             with self.lock:
+                min_weight = float(self.c("memory_related_min_weight", RELATED_MIN_WEIGHT))
                 lrows = self.db.execute(
                     f"SELECT from_id,to_id,type,weight FROM links WHERE (from_id IN ({ph}) OR to_id IN ({ph})) "
-                    "AND (type='chain' OR (type='related' AND weight>=1.5)) ORDER BY (type='chain') DESC, weight DESC LIMIT 30",
-                    (*ids, *ids),
+                    "AND (type='chain' OR (type='related' AND weight>=?)) ORDER BY (type='chain') DESC, weight DESC LIMIT 30",
+                    (*ids, *ids, min_weight),
                 ).fetchall()
             for lr in lrows:
                 other = lr["to_id"] if lr["from_id"] in chosen_ids else lr["from_id"]
@@ -1033,15 +1048,15 @@ class NixMemory:
                 linked.append((lr["type"], om))
                 if len(linked) >= int(self.c("memory_max_linked", 2)):
                     break
-        cap = int(self.c("memory_recall_chars", 5500))
+        cap = int(self.c("memory_recall_chars", DEFAULT_BUDGET))
         lines: list[str] = []
         used = 0
         items = []
         for score, sim, tier, act, m in primary:
             m = self._expanded(m)
             line = self._fmt_recall(m, tier)
-            if used + len(line) > cap:
-                break
+            if not keep_within_budget(used, len(line), cap):
+                continue
             lines.append(line)
             used += len(line)
             items.append({"id": m["id"], "sim": round(sim, 3), "tier": tier, "activation": round(act, 3), "text": m["text"],
@@ -1049,8 +1064,8 @@ class NixMemory:
         for typ, m in linked:
             m = self._expanded(m)
             line = self._fmt_recall(m, "linked", typ)
-            if used + len(line) > cap:
-                break
+            if not keep_within_budget(used, len(line), cap):
+                continue
             lines.append(line)
             used += len(line)
             items.append({"id": m["id"], "tier": "linked", "link": typ, "text": m["text"], "when": when_label(m.get("created_at"), at)})
@@ -1076,6 +1091,12 @@ class NixMemory:
             except Exception as exc:
                 self.log(f"graph recall failed ({mode}): {exc}")
                 graph = None
+                if mode == "graph":
+                    # Do not return the tiered vector list with mode still set to graph.
+                    out["items"] = []
+                    out["block"] = ""
+                    out["error"] = f"graph recall failed: {exc}"
+                    out["mode"] = "graph"
         if graph is not None:
             old_ids = [x["id"] for x in items]
             new_ids = [x["id"] for x in graph["items"]]
@@ -1107,17 +1128,49 @@ class NixMemory:
 
 
 
+    def _cosine_topk(self, sims, *, test: bool, exclude_ids: set[int], at: datetime) -> dict[str, Any]:
+        """Top k by cosine only: no tier gate, no half-life, no link expansion."""
+        cap = int(self.c("memory_recall_chars", DEFAULT_BUDGET))
+        k = int(self.c("memory_max_recall", DEFAULT_K))
+        lines: list[str] = []
+        items: list[dict[str, Any]] = []
+        used = 0
+        for i in (int(n) for n in self.np.argsort(-sims)):
+            m = self._rows[i]
+            if int(m.get("test") or 0) != int(test) or m["id"] in exclude_ids or (m.get("kind") or "fact") != "fact":
+                continue
+            sim = float(sims[i])
+            m = self._expanded(m)
+            line = self._fmt_recall(m, "cosine")
+            if not keep_within_budget(used, len(line), cap):
+                continue
+            lines.append(line)
+            used += len(line)
+            items.append({"id": m["id"], "sim": round(sim, 3), "tier": "cosine", "text": m["text"],
+                          "when": when_label(m.get("created_at"), at)})
+            if len(items) >= k:
+                break
+        block = (MEMORY_BLOCK_HEAD + "".join(lines) + ")") if lines else ""
+        return {"block": block, "items": items}
+
     def graph_recall(self, qv, message: str, *, test: bool = False, exclude_ids: Iterable[int] = (),
                      use_embed: bool = True) -> dict[str, Any]:
         """Spreading-activation recall over the neuron graph (see :mod:`nix_brain.brain`)."""
-        cap = int(self.c("memory_recall_chars", 5500))
-        requested_k = int(self.c("memory_max_recall", 7))
+        cap = int(self.c("memory_recall_chars", DEFAULT_BUDGET))
+        requested_k = int(self.c("memory_max_recall", DEFAULT_K))
         max_research = int(self.c("memory_graph_max_research", 2))
         use_embed = use_embed and bool(getattr(self.embedder, "semantic", True))
         if self.c("graph_sync_rebuild", True):
             self.brain.warm()  # rebuild the graph now if memories changed (chat servers can set False and call warm() when idle)
-        r = self.brain.recall(qv, message, test=test, exclude_ids=exclude_ids, k=requested_k, budget=cap,
-                              max_research=max_research, use_embed=use_embed)
+        r = self.brain.recall(
+            qv, message, test=test, exclude_ids=exclude_ids, k=requested_k, budget=cap,
+            max_research=max_research, use_embed=use_embed,
+            hops=int(self.c("hops", HOPS)), decay=float(self.c("decay", DECAY)),
+            seed_min=float(self.c("seed_min", SEED_MIN)),
+            research_min=float(self.c("research_min", RESEARCH_MIN)),
+            idf_cutoff=float(self.c("idf_cutoff", IDF_CUTOFF)),
+            seed_cap=int(self.c("seed_cap", SEED_CAP)),
+        )
         g = r["graph"]
         raw = self._cap_research(list(r["items"]), max_research)[:requested_k]
         at = now_dt()
@@ -1126,7 +1179,10 @@ class NixMemory:
             m = self._expanded(g.rows[it["i"]])
             tier = self.tier_for(m, at)
             line = self._fmt_recall(m, tier if it["seeded"] else "linked", "" if it["seeded"] else "association")
-            if used + len(line) > cap:
+            # Second pass. NeuronGraph.recall already skip-and-continues on len(text)+80
+            # so one long turn does not consume a top-k slot. This pass applies the same
+            # rule to the formatted line, which can be longer than that estimate.
+            if not keep_within_budget(used, len(line), cap):
                 continue
             lines.append(line)
             used += len(line)

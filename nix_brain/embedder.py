@@ -24,13 +24,15 @@ import threading
 import warnings
 from pathlib import Path
 
+from .ranker_defaults import INTRA_OP_THREADS
+
 
 class Embedder:
     """bge-small-en-v1.5 via onnxruntime (384 dimensions, unit-normalised)."""
 
     semantic = True
 
-    def __init__(self, model_dir: Path) -> None:
+    def __init__(self, model_dir: Path, *, intra_op_num_threads: int = INTRA_OP_THREADS) -> None:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
@@ -40,7 +42,7 @@ class Embedder:
         tok.enable_padding()
         self.tok = tok
         so = ort.SessionOptions()
-        so.intra_op_num_threads = 4
+        so.intra_op_num_threads = int(intra_op_num_threads)
         so.log_severity_level = 3
         self.sess = ort.InferenceSession(str(model_dir / "model.onnx"), so, providers=["CPUExecutionProvider"])
         self.input_names = {i.name for i in self.sess.get_inputs()}
@@ -121,10 +123,11 @@ def make_embedder(root: Path, cfg: dict):
         return HashEmbedder()
     d = model_dir_for(root, cfg)
     have = (d / "model.onnx").is_file() and (d / "tokenizer.json").is_file()
+    threads = int(cfg.get("intra_op_num_threads", INTRA_OP_THREADS))
     if choice == "bge":
-        return Embedder(d)
+        return Embedder(d, intra_op_num_threads=threads)
     if have:
-        return Embedder(d)
+        return Embedder(d, intra_op_num_threads=threads)
     warnings.warn(
         f"bge-small model not found in {d}; falling back to the hash embedder (demo quality). "
         "Run scripts/download_model.py for real semantic recall.", stacklevel=2)

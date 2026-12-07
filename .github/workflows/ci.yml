@@ -17,5 +17,7 @@ jobs:
       - run: pip install -e ".[test]"
       - name: Tests (hash embedder, no model download)
         run: python -m pytest -q
+      - name: LoCoMo unit tests offline (no model, no dataset)
+        run: python -m pytest -q tests/test_locomo_score.py tests/test_pinned_inputs.py tests/test_locomo_protocol.py tests/test_locomo_arms.py tests/test_locomo_answers.py tests/test_locomo_clock.py tests/test_locomo_method.py tests/test_locomo_tuning.py tests/test_locomo_publish.py
       - name: Quickstart example runs
         run: python examples/quickstart.py --hash

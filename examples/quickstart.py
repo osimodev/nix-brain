@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load the synthetic demo memories and ask a few questions.
 
-    python examples/quickstart.py            # uses bge-small if present, else the demo hash embedder
+    python examples/quickstart.py            # bge-small if ./models has it, else the demo hash embedder
     python examples/quickstart.py --hash     # force the dependency-free demo embedder
 """
 import json

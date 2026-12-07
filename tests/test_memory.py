@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from nix_brain import NixMemory
 from nix_brain.hygiene import is_chatter, junk_reason, keyword_gist
@@ -86,3 +87,41 @@ def test_palace_codes_are_valid():
     assert describe_code(code).startswith("family")
     assert display_code(code)
     assert validate_code("not an emoji code") == ""
+
+
+def test_model_dir_falls_back_to_the_checkout_download(tmp_path, monkeypatch):
+    """download_model.py writes ./models next to the checkout, while NixMemory's root is often elsewhere."""
+    import nix_brain.embedder as embedder
+
+    monkeypatch.delenv("NIX_BRAIN_MODEL_DIR", raising=False)
+    checkout_model = Path(embedder.__file__).resolve().parents[1] / "models" / "bge-small-en-v1.5"
+    created = []
+    already = (checkout_model / "model.onnx").is_file() and (checkout_model / "tokenizer.json").is_file()
+    if not already:
+        checkout_model.mkdir(parents=True, exist_ok=True)
+        for name, body in (("model.onnx", b"x"), ("tokenizer.json", b"{}")):
+            path = checkout_model / name
+            path.write_bytes(body)
+            created.append(path)
+    try:
+        memory_root = tmp_path / "agent-data"
+        assert embedder.model_dir_for(memory_root, {}) == checkout_model
+
+        local = memory_root / "models" / "bge-small-en-v1.5"
+        local.mkdir(parents=True)
+        (local / "model.onnx").write_bytes(b"x")
+        (local / "tokenizer.json").write_bytes(b"{}")
+        assert embedder.model_dir_for(memory_root, {}) == local
+
+        monkeypatch.setenv("NIX_BRAIN_MODEL_DIR", str(tmp_path / "from-env"))
+        assert embedder.model_dir_for(memory_root, {}) == tmp_path / "from-env"
+        assert embedder.model_dir_for(memory_root, {"embed_model_dir": str(tmp_path / "from-cfg")}) == tmp_path / "from-cfg"
+    finally:
+        for path in created:
+            path.unlink(missing_ok=True)
+        if created:
+            for directory in (checkout_model, checkout_model.parent):
+                try:
+                    directory.rmdir()
+                except OSError:
+                    break

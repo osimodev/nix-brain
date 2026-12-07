@@ -11,7 +11,8 @@
 * unset / ``"auto"``             -> Embedder if the model directory exists, else HashEmbedder (with a warning)
 
 Model directory: ``cfg["embed_model_dir"]``, else the ``NIX_BRAIN_MODEL_DIR`` environment variable, else
-``<root>/models/bge-small-en-v1.5`` (see ``scripts/download_model.py``).
+``<root>/models/bge-small-en-v1.5`` when that folder already holds the model files, else
+``<checkout>/models/bge-small-en-v1.5`` (where ``scripts/download_model.py`` writes them).
 """
 
 from __future__ import annotations
@@ -92,9 +93,26 @@ class HashEmbedder:
         return out.astype(np.float32)
 
 
+# Checkout that contains this package. ``scripts/download_model.py`` writes the model here,
+# while a NixMemory root is often a different folder (a temp dir, or ./my-agent).
+_PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _has_model(path: Path) -> bool:
+    return (path / "model.onnx").is_file() and (path / "tokenizer.json").is_file()
+
+
 def model_dir_for(root: Path, cfg: dict) -> Path:
-    return Path(cfg.get("embed_model_dir") or os.environ.get("NIX_BRAIN_MODEL_DIR")
-                or (Path(root) / "models" / "bge-small-en-v1.5"))
+    explicit = cfg.get("embed_model_dir") or os.environ.get("NIX_BRAIN_MODEL_DIR")
+    if explicit:
+        return Path(explicit)
+    primary = Path(root) / "models" / "bge-small-en-v1.5"
+    if _has_model(primary):
+        return primary
+    checkout = _PACKAGE_ROOT / "models" / "bge-small-en-v1.5"
+    if checkout.resolve() != primary.resolve() and _has_model(checkout):
+        return checkout
+    return primary
 
 
 def make_embedder(root: Path, cfg: dict):

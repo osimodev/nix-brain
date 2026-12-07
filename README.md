@@ -45,16 +45,17 @@ Details: [docs/DESIGN.md](docs/DESIGN.md).
 ```bash
 git clone https://github.com/osimodev/nix-brain && cd nix-brain
 pip install -e ".[bge,test]"            # numpy + onnxruntime + tokenizers (+ pytest)
-python scripts/download_model.py        # BAAI/bge-small-en-v1.5 (MIT), ~130 MB, into ./models/
+python scripts/download_model.py        # BAAI/bge-small-en-v1.5 (MIT), ~130 MB, into ./models/bge-small-en-v1.5
 ```
 
+That checkout copy is used when the memory root does not already have a model, so `python examples/quickstart.py` and `NixMemory(Path("./my-agent"))` both see it.
 Without the model, nix-brain falls back to a dependency-free **hash embedder** that matches on shared words, not meaning. That is for tests and demos only
 (`{"embedder": "hash"}`); real recall needs the bge model.
 
 | config / env | meaning | default |
 |---|---|---|
 | `cfg["embedder"]` | `bge`, `hash` or `auto` | `auto` (bge if the model is present, else hash with a warning) |
-| `cfg["embed_model_dir"]` / `NIX_BRAIN_MODEL_DIR` | folder with `model.onnx` + `tokenizer.json` | `<root>/models/bge-small-en-v1.5` |
+| `cfg["embed_model_dir"]` / `NIX_BRAIN_MODEL_DIR` | folder with `model.onnx` + `tokenizer.json` | `<root>/models/bge-small-en-v1.5`, else the checkout's `models/bge-small-en-v1.5` |
 | `cfg["memory_mode"]` | `graph`, `vector` or `shadow` | `graph` |
 | `cfg["memory_max_recall"]` | memories per recall | 7 (benchmark uses 5) |
 | `cfg["memory_recall_chars"]` | character budget of the recalled block | 5500 |

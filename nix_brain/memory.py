@@ -1289,12 +1289,18 @@ class NixMemory:
         return n
 
     def set_emoji(self, mid: int, code: str) -> bool:
-        """Attach a 3-emoji palace code to a memory: typing those emoji fires it directly."""
+        """Attach a 3-emoji palace code to a memory: typing those emoji fires it directly.
+
+        Returns False when the code is not a valid palace address or the memory does not exist.
+        """
         c = validate_code(code or "")
         if not c:
             return False
         with self.lock:
-            self.db.execute("UPDATE memories SET emoji=? WHERE id=?", (c, mid))
+            cur = self.db.execute("UPDATE memories SET emoji=? WHERE id=?", (c, mid))
+            if cur.rowcount < 1:
+                self.db.rollback()
+                return False
             self.db.commit()
         self._changed()
         return True

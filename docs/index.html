@@ -119,7 +119,7 @@
 
 <section class="strip" aria-label="Key numbers">
   <div class="wrap strip-in">
-    <div><b>+8.4 pp</b><span>Hit@5, graph vs vector</span></div>
+    <div><b>+8.4 pp</b><span>Hit@5, graph vs tiered vector</span></div>
     <div><b>~15 ms</b><span>per recall on CPU</span></div>
     <div><b>5,882</b><span>LoCoMo turns benchmarked</span></div>
     <div><b>0</b><span>telemetry</span></div>
@@ -331,7 +331,7 @@ mem.consolidate()</code></pre>
     </div>
 
     <ul class="ticks caveats" style="margin-top:28px">
-      <li><b>The graph beats plain vector recall</b> by +8.4 points of Hit@5 and +8.0 points of Full-Evidence Recall@5, in every category.</li>
+      <li><b>The graph beats tiered vector recall</b> by +8.4 points of Hit@5 and +8.0 points of Full-Evidence Recall@5 (57.77% versus 49.34%). The graph + palace row is a separate comparison, at 58.58% Hit@5.</li>
       <li><b>These are retrieval numbers, not end-to-end answer accuracy.</b> They cannot be compared with LLM-judged LoCoMo scores from other systems.</li>
       <li><b>Adversarial questions have no true answer</b> in LoCoMo, so returning nothing is the right behaviour. The graph almost never returns nothing (0.22% empty vs 2.24% for vector). That is not a win: there is no abstention gate yet.</li>
       <li><b>vector and graph match</b> a private baseline of the same engine from 27 Nov 2026 to the last digit. graph + palace is 0.4 points lower here (58.58% vs 58.98%). The likely cause is the generic palace classifier in this repo; that was not isolated.</li>

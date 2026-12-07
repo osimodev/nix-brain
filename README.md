@@ -97,7 +97,8 @@ Reproduced with this repo's code (bge-small, CPU only, 6 Dec 2026):
 | graph | 57.77% | 52.23% | 0.3979 |
 | graph + palace | 58.58% | 52.95% | 0.4086 |
 
-* The neuron graph beats plain vector recall by +8.4 points of Hit@5 and +8.0 points of Full-Evidence Recall@5. The gain is in every category; the per-category table, latency and caveats are in [RESULTS.md](benchmarks/locomo/RESULTS.md).
+* The neuron graph row is +8.4 points of Any-Evidence Hit@5 and +8.0 points of Full-Evidence Recall@5 above the tiered vector row (57.77% versus 49.34% Hit@5). In this table, `vector` is that tiered vector arm. The per-category table, latency and caveats are in [RESULTS.md](benchmarks/locomo/RESULTS.md).
+* The graph + palace row is a separate comparison, at 58.58% Any-Evidence Hit@5.
 * Adversarial questions have no true answer in LoCoMo, so returning nothing for them is the right behaviour. The graph almost never returns nothing (0.22% empty vs 2.24% for vector), which is **not** a win: there is no abstention gate yet (on the roadmap).
 * `vector` and `graph` match the author's private baseline run of 27 Nov 2026 exactly; `graph + palace` is 0.4 points lower here, probably because the palace classifier in this repo is a generic rewrite.
 * These are **retrieval** numbers, not end-to-end answer accuracy, so they cannot be compared with LLM-judged LoCoMo scores from other systems.

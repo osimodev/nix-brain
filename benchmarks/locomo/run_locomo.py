@@ -18,7 +18,7 @@ Method (same as the frozen internal baseline):
 
 Usage:
     python scripts/download_model.py                        # bge-small, once
-    python benchmarks/locomo/run_locomo.py                  # all 10 conversations (downloads locomo10.json)
+    python benchmarks/locomo/run_locomo.py                  # all 10 conversations (pinned locomo10.json download)
     python benchmarks/locomo/run_locomo.py --limit 1        # quick check
     python benchmarks/locomo/run_locomo.py --embedder hash  # no model: demo quality only
 
@@ -35,7 +35,6 @@ import statistics
 import sys
 import tempfile
 import time
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -46,7 +45,6 @@ sys.path.insert(0, str(ROOT))
 HERE = Path(__file__).resolve().parent
 DATA_JSON = HERE / "data" / "locomo10.json"
 RESULTS = HERE / "results"
-LOCOMO_URL = "https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json"
 CAT_NAME = {1: "Multi-hop", 2: "Temporal", 3: "Open-domain", 4: "Single-hop", 5: "Adversarial"}
 MODES = ("vector", "graph", "graph_palace")
 DIA_RE = re.compile(r"D(\d+):(\d+)")
@@ -91,10 +89,15 @@ def iter_sessions(conv: dict[str, Any]):
 
 
 def load_locomo() -> list[dict[str, Any]]:
-    if not DATA_JSON.exists():
-        DATA_JSON.parent.mkdir(parents=True, exist_ok=True)
-        print("downloading LoCoMo ->", DATA_JSON)
-        urllib.request.urlretrieve(LOCOMO_URL, DATA_JSON)
+    from benchmarks.locomo.pinned import fetch_pinned, load_inputs, receipt_document
+
+    spec = next(item for item in load_inputs()["files"] if item["id"] == "locomo10")
+    DATA_JSON.parent.mkdir(parents=True, exist_ok=True)
+    got = fetch_pinned(spec["url"], DATA_JSON, spec["sha256"], int(spec["bytes"]))
+    got["id"] = spec["id"]
+    got["filename"] = spec["filename"]
+    (DATA_JSON.parent / "download-receipt.json").write_text(
+        json.dumps(receipt_document([got]), indent=2) + "\n", encoding="utf-8")
     data = json.loads(DATA_JSON.read_text(encoding="utf-8"))
     if not isinstance(data, list) or not data:
         raise SystemExit("locomo10.json did not parse as a non-empty list")
@@ -106,6 +109,15 @@ def pct(n: float, d: int):
 
 
 def score_question(gold: list[int], retrieved: list[int], k: int = 5) -> dict[str, Any]:
+    """Retrieval metrics on integer ids. This does not read dataset text.
+
+    Hit@5 is 1 when any gold id sits in the returned prefix of length k, else 0.
+    Full-Evidence Recall@5 is |gold ∩ prefix| / |gold| (the mean fraction of evidence
+    found, not an all-or-nothing rate).
+    MRR@5 is 1/rank of the first gold id in that prefix, or 0 when none is there.
+    Empty gold is unscored. The adversarial empty-return rate is a separate count
+    in summarise(), over category 5 only.
+    """
     top = retrieved[:k]
     if not gold:
         return {"scored": False}

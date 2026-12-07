@@ -10,7 +10,7 @@ SQLite (FTS5) plus a small local embedding model. No network, no tokens.
                      memories recalled together get linked (Hebbian); teaching builds a chain.
 
 Recall modes (config ``memory_mode``): ``graph`` (default) spreads activation over the neuron
-graph in :mod:`nix_brain.brain`; ``vector`` is the plain tiered cosine-similarity recall.
+graph in :mod:`nix_brain.brain`; ``vector`` is the tiered cosine-similarity recall.
 """
 
 from __future__ import annotations

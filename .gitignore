@@ -11,6 +11,7 @@ logs/
 *.db-wal
 *.db-shm
 # downloaded model + benchmark data (LoCoMo is CC BY-NC 4.0, never redistributed here)
+*.partial
 models/
 benchmarks/locomo/data/
 benchmarks/locomo/results/

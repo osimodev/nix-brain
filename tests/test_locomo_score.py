@@ -47,6 +47,31 @@ def test_adversarial_empty_rate_is_not_the_hit_rate():
     assert summary["hit_at_5"] != summary["adversarial_empty_rate"]
 
 
+def test_headline_hit_excludes_category_5():
+    from benchmarks.locomo.run_locomo import adversarial_summary, headline_summary
+
+    rows = [
+        {"scored": True, "category": 1, "n_retrieved": 1, "hit": 1, "recall": 1.0, "mrr": 1.0, "latency_ms": 1.0},
+        {"scored": True, "category": 4, "n_retrieved": 1, "hit": 0, "recall": 0.0, "mrr": 0.0, "latency_ms": 1.0},
+        {"scored": True, "category": 5, "n_retrieved": 3, "hit": 0, "recall": 0.0, "mrr": 0.0, "latency_ms": 1.0},
+    ]
+    headline = headline_summary(rows)
+    adversarial = adversarial_summary(rows)
+    assert headline["n_scored"] == 2
+    assert headline["hit_at_5"] == 50.0
+    assert adversarial["n_questions"] == 1
+    assert adversarial["n_scored"] == 1
+    assert adversarial["hit_at_5"] == 0.0
+
+
+def test_published_december_table_is_unchanged():
+    import hashlib
+    published = ROOT / "benchmarks" / "locomo" / "published" / "public_port_bge_2026-12-06.json"
+    digest = hashlib.sha256(published.read_bytes()).hexdigest()
+    assert digest == "55d178cf14774962e3540717c98290090e8ee03ec7fb518f0b61b533bb7d3476"
+    assert b"58.58" in published.read_bytes()
+
+
 def test_readme_names_the_tiered_arm():
     readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
     assert "plain vector" not in readme

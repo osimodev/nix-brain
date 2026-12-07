@@ -13,9 +13,10 @@ Method (same as the frozen internal baseline):
   * ``created_at`` is the session timestamp; the evaluation clock is 1 hour after the last session, so
     relative recency is preserved;
   * scoring uses ``recall(question, touch=False, memory_max_recall=5)`` and compares the first five returned
-    turns to the gold evidence turns: Any-Evidence Hit@5, Full-Evidence Recall@5, MRR@5, adversarial
-    empty-return rate and latency. Questions whose evidence cannot be mapped to an ingested turn are excluded
-    from Hit/Recall/MRR only.
+    turns to the gold evidence turns: Any-Evidence Hit@5, Full-Evidence Recall@5, MRR@5.
+    The printed headline is categories 1-4. Category 5 (adversarial) is its own row and is not inside
+    that Hit@5. Questions whose evidence cannot be mapped to an ingested turn are excluded from
+    Hit/Recall/MRR only. The 6 Dec 2026 published table is a separate file and still includes category 5.
 
 Usage:
     python scripts/download_model.py                        # bge-small, once
@@ -47,6 +48,7 @@ HERE = Path(__file__).resolve().parent
 DATA_JSON = HERE / "data" / "locomo10.json"
 RESULTS = HERE / "results"
 CAT_NAME = {1: "Multi-hop", 2: "Temporal", 3: "Open-domain", 4: "Single-hop", 5: "Adversarial"}
+HEADLINE_CATEGORIES = {1, 2, 3, 4}
 MODES = ("cosine_topk", "vector", "graph", "graph_palace")
 
 
@@ -140,6 +142,10 @@ def score_question(gold: list[int], retrieved: list[int], k: int = 5) -> dict[st
     return {"scored": True, "hit": 1 if n_hit else 0, "recall": n_hit / len(g), "mrr": mrr}
 
 
+def rows_in(rows: list[dict[str, Any]], categories: set[int]) -> list[dict[str, Any]]:
+    return [r for r in rows if r.get("category") in categories]
+
+
 def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     sc = [r for r in rows if r.get("scored")]
     lats = sorted(r["latency_ms"] for r in rows)
@@ -153,6 +159,15 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "median_latency_ms": round(statistics.median(lats), 2) if lats else None,
         "p95_latency_ms": round(lats[min(len(lats) - 1, int(round(0.95 * (len(lats) - 1))))], 2) if lats else None,
     }
+
+
+def headline_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Hit@5 and the other retrieval metrics on categories 1-4. Category 5 is not included."""
+    return summarise(rows_in(rows, HEADLINE_CATEGORIES))
+
+
+def adversarial_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return summarise(rows_in(rows, {5}))
 
 
 def heuristic_topics_fn():
@@ -273,19 +288,28 @@ def main() -> None:
               "conversations": len(data), "turns": n_turns,
               "provenance": provenance,
               "failures": failures,
-              "overall": {m: summarise(all_rows[m]) for m in MODES},
+              "headline": {m: headline_summary(all_rows[m]) for m in MODES},
+              "adversarial": {m: adversarial_summary(all_rows[m]) for m in MODES},
+              "including_adversarial": {m: summarise(all_rows[m]) for m in MODES},
               "by_category": {CAT_NAME[c]: {m: summarise([r for r in all_rows[m] if r["category"] == c]) for m in MODES}
                               for c in CAT_NAME}}
     print("config", protocol_sha256())
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"locomo_{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}_{args.embedder}.json"
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"\nLoCoMo retrieval, {len(data)} conversations, {n_turns} turns, embedder={args.embedder}")
-    print(f"{'mode':<14}{'Hit@5':>8}{'FullEv@5':>10}{'MRR@5':>8}{'AdvEmpty%':>10}{'p50 ms':>8}{'p95 ms':>8}")
+    print(f"\nLoCoMo retrieval headline (categories 1-4; category 5 is separate), "
+          f"{len(data)} conversations, {n_turns} turns, embedder={args.embedder}")
+    print(f"{'mode':<14}{'Hit@5':>8}{'FullEv@5':>10}{'MRR@5':>8}{'p50 ms':>8}{'p95 ms':>8}")
     for m in MODES:
-        s = report["overall"][m]
+        s = report["headline"][m]
         print(f"{m:<14}{s['hit_at_5']:>8}{s['full_evidence_recall_at_5']:>10}{s['mrr_at_5']:>8}"
-              f"{s['adversarial_empty_rate']:>10}{s['median_latency_ms']:>8}{s['p95_latency_ms']:>8}")
+              f"{s['median_latency_ms']:>8}{s['p95_latency_ms']:>8}")
+    print("category 5 adversarial (not in the headline Hit@5)")
+    print(f"{'mode':<14}{'Hit@5':>8}{'FullEv@5':>10}{'MRR@5':>8}{'Empty%':>10}")
+    for m in MODES:
+        s = report["adversarial"][m]
+        print(f"{m:<14}{s['hit_at_5']:>8}{s['full_evidence_recall_at_5']:>10}{s['mrr_at_5']:>8}"
+              f"{s['adversarial_empty_rate']:>10}")
     print("\nwritten:", out)
     abort_if_failed(bool(failures))
 

@@ -50,6 +50,20 @@ RESULTS = HERE / "results"
 CAT_NAME = {1: "Multi-hop", 2: "Temporal", 3: "Open-domain", 4: "Single-hop", 5: "Adversarial"}
 HEADLINE_CATEGORIES = {1, 2, 3, 4}
 MODES = ("cosine_topk", "vector", "graph", "graph_palace")
+DISCLOSURE = "benchmarks/locomo/TUNING.md"
+
+
+def refuse_sweep(enabled: bool) -> None:
+    if enabled:
+        raise SystemExit("the headline entry point refuses --sweep")
+
+
+def stamp_disclosure(report: dict[str, Any]) -> dict[str, Any]:
+    from benchmarks.locomo.protocol import protocol_sha256
+
+    report["disclosure"] = DISCLOSURE
+    report["config_sha256"] = protocol_sha256()
+    return report
 
 
 def recall_mode_for(mode: str) -> str:
@@ -276,10 +290,12 @@ def main() -> None:
     ap.add_argument("--embedder", default="bge", choices=["bge", "hash"])
     ap.add_argument("--synthetic", action="store_true",
                     help="score the built-in synthetic fixture; no LoCoMo download and no model API")
+    ap.add_argument("--sweep", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
+    refuse_sweep(args.sweep)
     if args.synthetic:
         from benchmarks.locomo.answers import render_report, score_fixture
-        report = score_fixture()
+        report = stamp_disclosure(score_fixture())
         RESULTS.mkdir(parents=True, exist_ok=True)
         out = RESULTS / "synthetic_answers.json"
         out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -328,7 +344,8 @@ def main() -> None:
               "including_adversarial": {m: summarise(all_rows[m]) for m in MODES},
               "by_category": {CAT_NAME[c]: {m: summarise([r for r in all_rows[m] if r["category"] == c]) for m in MODES}
                               for c in CAT_NAME}}
-    print("config", protocol_sha256())
+    stamp_disclosure(report)
+    print("config", report["config_sha256"])
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"locomo_{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}_{args.embedder}.json"
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")

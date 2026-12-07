@@ -167,7 +167,7 @@ def prompt_legend() -> str:
     return (
         "3-slot emoji palace: always exactly three emojis in this order, Subject + Emotion + Memory role, "
         "chosen from the fixed palettes below. Never invent other emojis, never swap the slot order, "
-        "concatenate with no spaces (example: 👨‍👩‍👧❤️📖 = family · warmth/love · moment/story).\n"
+        "concatenate with no spaces (example: 👨‍👧❤️📖 = family · warmth/love · moment/story).\n"
         f"Subject: {subj}\n"
         f"Emotion: {emo}\n"
         f"Role: {role}"
@@ -181,7 +181,7 @@ def prompt_summary() -> str:
     role = ", ".join(f"{d} {lab}" for d, lab in _ROLE_DISP)
     return (
         "Personal memories live in a 3-slot emoji palace: Subject + Emotion + Memory role, always in that order, "
-        "from a fixed palette (e.g. 👨‍👩‍👧❤️📖 means family · warmth/love · moment/story). "
+        "from a fixed palette (e.g. 👨‍👧❤️📖 means family · warmth/love · moment/story). "
         "If the user types or asks about a 3-emoji code, read it in that grammar and treat it as a direct memory cue.\n"
         f"Subject: {subj}. Emotion: {emo}.\n"
         f"Role: {role}."

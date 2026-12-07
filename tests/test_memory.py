@@ -135,3 +135,16 @@ def test_set_emoji_returns_false_when_the_memory_is_missing(tmp_path):
     assert m.set_emoji(mid, "nope") is False
     assert m.set_emoji(mid, code) is True
     assert m.get(mid)["emoji"] == code
+
+
+def test_prompt_examples_are_valid_palace_codes():
+    import re
+
+    from nix_brain.palace import prompt_legend, prompt_summary
+
+    for text in (prompt_legend(), prompt_summary()):
+        found = re.search(r"(?:example:|e\.g\.)\s*(\S+)", text)
+        assert found, text
+        example = found.group(1).strip(".,)")
+        assert validate_code(example), repr(example)
+        assert describe_code(example).startswith("family")

@@ -18,3 +18,5 @@ Retrieval Hit@5 from December 2026 is not this score.
 
 Headline k is 5 and the character budget is 5500. The overflow rule is skip-and-continue.
 Reader and judge temperature is 0. Tests use a fake reader and do not call a model API.
+
+One command writes a new gitignored results file, not an edit of the 6 Dec JSON: `python benchmarks/locomo/run_locomo.py`. `python benchmarks/locomo/publish.py check FILE` allows that file only when it has soft, strict, F1, category 5, cosine_topk, the headline ranker, the config hash, input hashes, and the code SHA, and it refuses question, answer, evidence, dialogue, and gold fields.

@@ -19,5 +19,6 @@ def test_workflow_installs_the_test_extra_and_lists_the_offline_files():
         "test_locomo_clock.py",
         "test_locomo_method.py",
         "test_locomo_tuning.py",
+        "test_locomo_publish.py",
     ):
         assert name in text

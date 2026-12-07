@@ -14,7 +14,8 @@ HOPS = 2
 DECAY = 0.5
 IDF_CUTOFF = 2.0
 LINK_SIM = 0.72
-RELATED_MIN_WEIGHT = 1.5
+# Same scale as the cosine weight stored on a related link. 0.80 is above this and expands.
+RELATED_MIN_WEIGHT = LINK_SIM
 RECENT_DAYS = 3
 INTRA_OP_THREADS = 4
 QUERY_PREFIX = ""

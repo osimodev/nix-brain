@@ -970,9 +970,9 @@ class NixMemory:
 
     def recall(self, message: str, *, test: bool = False, exclude_ids: Iterable[int] = (), touch: bool = True,
                cue_ok: bool = True, mode: str | None = None) -> dict[str, Any]:
-        """mode (config memory_mode): 'vector' = tiered cosine-similarity recall only; 'graph' (default) =
-        the neuron graph feeds the result; 'shadow' = vector result is returned and the graph result is
-        computed beside it under out["graph_items"] (useful for A/B comparisons)."""
+        """mode (config memory_mode): 'cosine_topk' = top k by cosine only; 'vector' = tiered
+        cosine-similarity recall; 'graph' (default) = the neuron graph feeds the result; 'shadow' =
+        vector result is returned and the graph result is computed beside it under out["graph_items"]."""
         mode = str(mode or self.c("memory_mode", "graph")).lower()
         t0 = time.perf_counter()
         self._load_cache()
@@ -997,6 +997,15 @@ class NixMemory:
         }
         qwords = {w.lower() for w in re.findall(r"\w{3,}", message)} - STOP
         excl = set(exclude_ids)
+        if mode == "cosine_topk":
+            picked = self._cosine_topk(sims, test=test, exclude_ids=excl, at=at)
+            out.update(picked)
+            out["cue"] = cue
+            out["embed_ms"] = embed_ms
+            out["mode"] = "cosine_topk"
+            out["ms"] = (time.perf_counter() - t0) * 1000
+            self.last_recall_ms = out["ms"]
+            return out
         scored = []
         for i, m in enumerate(self._rows):
             if int(m.get("test") or 0) != int(test) or m["id"] in excl or (m.get("kind") or "fact") != "fact":
@@ -1082,6 +1091,12 @@ class NixMemory:
             except Exception as exc:
                 self.log(f"graph recall failed ({mode}): {exc}")
                 graph = None
+                if mode == "graph":
+                    # Do not return the tiered vector list with mode still set to graph.
+                    out["items"] = []
+                    out["block"] = ""
+                    out["error"] = f"graph recall failed: {exc}"
+                    out["mode"] = "graph"
         if graph is not None:
             old_ids = [x["id"] for x in items]
             new_ids = [x["id"] for x in graph["items"]]
@@ -1112,6 +1127,31 @@ class NixMemory:
     # ------------------------------------------------------ neuron graph
 
 
+
+    def _cosine_topk(self, sims, *, test: bool, exclude_ids: set[int], at: datetime) -> dict[str, Any]:
+        """Top k by cosine only: no tier gate, no half-life, no link expansion."""
+        cap = int(self.c("memory_recall_chars", DEFAULT_BUDGET))
+        k = int(self.c("memory_max_recall", DEFAULT_K))
+        lines: list[str] = []
+        items: list[dict[str, Any]] = []
+        used = 0
+        for i in (int(n) for n in self.np.argsort(-sims)):
+            m = self._rows[i]
+            if int(m.get("test") or 0) != int(test) or m["id"] in exclude_ids or (m.get("kind") or "fact") != "fact":
+                continue
+            sim = float(sims[i])
+            m = self._expanded(m)
+            line = self._fmt_recall(m, "cosine")
+            if not keep_within_budget(used, len(line), cap):
+                continue
+            lines.append(line)
+            used += len(line)
+            items.append({"id": m["id"], "sim": round(sim, 3), "tier": "cosine", "text": m["text"],
+                          "when": when_label(m.get("created_at"), at)})
+            if len(items) >= k:
+                break
+        block = (MEMORY_BLOCK_HEAD + "".join(lines) + ")") if lines else ""
+        return {"block": block, "items": items}
 
     def graph_recall(self, qv, message: str, *, test: bool = False, exclude_ids: Iterable[int] = (),
                      use_embed: bool = True) -> dict[str, Any]:

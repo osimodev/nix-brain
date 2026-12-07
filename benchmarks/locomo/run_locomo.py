@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """LoCoMo retrieval benchmark for N.I.X. (retrieval only, no LLM answering).
 
-Compares three recall modes on the official LoCoMo conversations (https://github.com/snap-research/locomo):
+Compares four recall modes on the official LoCoMo conversations (https://github.com/snap-research/locomo):
 
+  cosine_topk    - top k by cosine only (no tier gate, half-life, or link expansion)
   vector         - tiered cosine-similarity recall
   graph          - the neuron graph in nix_brain/brain.py, no emoji palace
   graph_palace   - neuron graph plus 2-of-3 shared-slot palace synapses
@@ -46,7 +47,19 @@ HERE = Path(__file__).resolve().parent
 DATA_JSON = HERE / "data" / "locomo10.json"
 RESULTS = HERE / "results"
 CAT_NAME = {1: "Multi-hop", 2: "Temporal", 3: "Open-domain", 4: "Single-hop", 5: "Adversarial"}
-MODES = ("vector", "graph", "graph_palace")
+MODES = ("cosine_topk", "vector", "graph", "graph_palace")
+
+
+def recall_mode_for(mode: str) -> str:
+    """cosine_topk and vector are their own arms. graph_palace still recalls with the graph."""
+    return mode if mode in ("vector", "cosine_topk") else "graph"
+
+
+def abort_if_failed(failed: bool) -> None:
+    if failed:
+        raise SystemExit(1)
+
+
 DIA_RE = re.compile(r"D(\d+):(\d+)")
 DATE_RE = re.compile(r"(\d{1,2}):(\d{2})\s*(am|pm)\s+on\s+(\d{1,2})\s+([A-Za-z]+),\s+(\d{4})", re.I)
 MONTHS = {m: i for i, m in enumerate(
@@ -201,8 +214,10 @@ def run_conversation(memmod, item, cfg, shared_embedder) -> dict[str, Any]:
                         gold.append(mid)
                 t0 = time.perf_counter()
                 out = mem.recall(q.get("question") or "", test=False, touch=bool(cfg.get("touch", False)),
-                                 mode="graph" if mode != "vector" else "vector")
+                                 mode=recall_mode_for(mode))
                 ms = (time.perf_counter() - t0) * 1000
+                if out.get("error"):
+                    raise RuntimeError(out["error"])
                 ids = [int(x["id"]) for x in (out.get("items") or [])]
                 rows.append({"category": int(q.get("category") or 0), "n_retrieved": len(ids),
                              "latency_ms": ms, **score_question(gold, ids)})
@@ -237,10 +252,16 @@ def main() -> None:
         data = data[: args.limit]
     all_rows: dict[str, list] = {m: [] for m in MODES}
     per_conv = []
+    failures = []
     n_turns = 0
     for item in data:
         t0 = time.perf_counter()
-        r = run_conversation(memmod, item, cfg, shared)
+        try:
+            r = run_conversation(memmod, item, cfg, shared)
+        except Exception as exc:
+            failures.append({"sample_id": item.get("sample_id"), "error": str(exc)})
+            print(f"  FAILED {item.get('sample_id')}: {exc}", flush=True)
+            continue
         n_turns += r["n_turns"]
         for m in MODES:
             all_rows[m].extend(r["rows"][m])
@@ -251,6 +272,7 @@ def main() -> None:
     report = {"at": datetime.now(UTC).isoformat(timespec="seconds"), "embedder": args.embedder,
               "conversations": len(data), "turns": n_turns,
               "provenance": provenance,
+              "failures": failures,
               "overall": {m: summarise(all_rows[m]) for m in MODES},
               "by_category": {CAT_NAME[c]: {m: summarise([r for r in all_rows[m] if r["category"] == c]) for m in MODES}
                               for c in CAT_NAME}}
@@ -265,6 +287,7 @@ def main() -> None:
         print(f"{m:<14}{s['hit_at_5']:>8}{s['full_evidence_recall_at_5']:>10}{s['mrr_at_5']:>8}"
               f"{s['adversarial_empty_rate']:>10}{s['median_latency_ms']:>8}{s['p95_latency_ms']:>8}")
     print("\nwritten:", out)
+    abort_if_failed(bool(failures))
 
 
 if __name__ == "__main__":

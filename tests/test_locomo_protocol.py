@@ -206,9 +206,12 @@ def test_unset_k_is_the_same_fallback_on_vector_and_graph(tmp_path):
     assert counts["vector"] == counts["graph"] == 7
 
 
-def test_frozen_related_weight_keeps_0_80_out(tmp_path):
-    """The frozen gate is 1.5, so a cosine-scale weight of 0.80 does not expand."""
-    assert RELATED_MIN_WEIGHT == 1.5
+def test_related_weight_uses_the_cosine_scale(tmp_path):
+    """Stored related weights are cosines. 0.80 expands; 0.50 stays under the 0.72 cutoff."""
+    from benchmarks.locomo.protocol import load_protocol
+
+    assert RELATED_MIN_WEIGHT == 0.72
+    assert load_protocol()["code_defaults"]["related_min_weight"] == RELATED_MIN_WEIGHT
     mapping = {
         "QUERY": [1.0, 0.0, 0.0, 0.0],
         "ANCHOR": [0.95, 0.3122, 0.0, 0.0],
@@ -222,8 +225,8 @@ def test_frozen_related_weight_keeps_0_80_out(tmp_path):
     keep = mem.add("KEEP xylophone", topics=["keep"], created_at=now)
     drop = mem.add("DROP marigold", topics=["drop"], created_at=now)
     with mem.lock:
-        mem._link(anchor, keep, "related", 1.5)
-        mem._link(anchor, drop, "related", 0.80)
+        mem._link(anchor, keep, "related", 0.80)
+        mem._link(anchor, drop, "related", 0.50)
         mem.db.commit()
     ids = [item["id"] for item in mem.recall("QUERY kettle", mode="vector", touch=False)["items"]]
     assert keep in ids
